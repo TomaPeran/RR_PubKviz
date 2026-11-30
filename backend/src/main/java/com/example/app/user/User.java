@@ -50,5 +50,6 @@ public class User {
     public String getPasswordHash() { return passwordHash; }
     public Role getRole() { return role; }
     public boolean isActive() { return active; }
+    public void setActive(boolean active) { this.active = active; }
     public OffsetDateTime getRegisteredAt() { return registeredAt; }
 }
