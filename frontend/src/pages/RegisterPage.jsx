@@ -3,6 +3,7 @@ import { register, ApiError } from '../api.js'
 import { navigate, Link } from '../router.jsx'
 import Brand from '../components/Brand.jsx'
 import Icon from '../components/Icon.jsx'
+import Field from '../components/Field.jsx'
 import AuthLayout from './AuthLayout.jsx'
 
 const EMPTY = { name: '', username: '', email: '', password: '', confirmPassword: '' }
@@ -28,33 +29,6 @@ export function validate(v) {
   if (!v.confirmPassword) e.confirmPassword = 'Potvrda lozinke je obavezna'
   else if (v.password !== v.confirmPassword) e.confirmPassword = 'Lozinke se ne podudaraju'
   return e
-}
-
-function Field({ name, label, error, hint, toggle, ...inputProps }) {
-  return (
-    <div className="field">
-      <label className="field__label" htmlFor={name}>
-        {label}
-      </label>
-      <div className={`field__control${toggle ? ' field__control--toggle' : ''}`}>
-        <input
-          id={name}
-          name={name}
-          aria-invalid={!!error}
-          aria-describedby={error ? `${name}-error` : undefined}
-          {...inputProps}
-        />
-        {toggle}
-      </div>
-      {error ? (
-        <span className="field__error" id={`${name}-error`}>
-          {error}
-        </span>
-      ) : (
-        hint && <span className="field__hint">{hint}</span>
-      )}
-    </div>
-  )
 }
 
 export default function RegisterPage() {

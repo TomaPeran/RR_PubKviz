@@ -18,3 +18,4 @@ button:disabled { opacity: .6; cursor: default; }
 .nav { display: flex; gap: 1rem; padding-bottom: .75rem; margin-bottom: 1.5rem; border-bottom: 1px solid #ddd; }
 .nav a { color: #4b3f9e; text-decoration: none; }
 .nav a:hover { text-decoration: underline; }
+.nav__user { margin-left: auto; color: #555; font-size: .9rem; }
