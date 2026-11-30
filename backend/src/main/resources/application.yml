@@ -14,6 +14,12 @@ spring:
 
 server:
   port: 8080
+  servlet:
+    session:
+      timeout: 8h            # prijava traje 8 sati od zadnjeg zahtjeva (zadano je 30 min)
+      cookie:
+        http-only: true      # JavaScript ne može pročitati kolačić sesije
+        same-site: lax
 
 management:
   endpoints:

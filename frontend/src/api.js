@@ -27,3 +27,10 @@ export const createItem = (name) =>
 
 export const register = (data) =>
   request('/auth/register', { method: 'POST', body: JSON.stringify(data) })
+
+/** Prijava; backend postavlja kolačić sesije koji preglednik dalje šalje sam. */
+export const login = (email, password) =>
+  request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) })
+
+/** Trenutno prijavljeni korisnik; baca ApiError 401 ako nitko nije prijavljen. */
+export const me = () => request('/auth/me')
