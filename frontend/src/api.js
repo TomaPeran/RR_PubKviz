@@ -34,3 +34,7 @@ export const login = (email, password) =>
 
 /** Trenutno prijavljeni korisnik; baca ApiError 401 ako nitko nije prijavljen. */
 export const me = () => request('/auth/me')
+
+/** Podaci za stranice zaštićene ulogom (backend vraća 401/403 ako uloga ne odgovara). */
+export const getOrganizerPanel = () => request('/organizer/panel')
+export const getAdminPanel = () => request('/admin/panel')
