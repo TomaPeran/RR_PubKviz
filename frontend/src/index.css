@@ -19,3 +19,12 @@ button:disabled { opacity: .6; cursor: default; }
 .nav a { color: #4b3f9e; text-decoration: none; }
 .nav a:hover { text-decoration: underline; }
 .nav__user { margin-left: auto; color: #555; font-size: .9rem; }
+.nav a.active { font-weight: 600; }
+
+.panel__note { color: #777; font-size: .9rem; }
+.panel__error { color: #c62828; }
+.panel__table { border-collapse: collapse; margin: 1rem 0; min-width: 280px; }
+.panel__table th, .panel__table td { text-align: left; padding: .4rem .8rem; border-bottom: 1px solid #e5e5e5; }
+
+.status { text-align: center; padding: 2rem 0; }
+.status__code { font-size: 3rem; font-weight: 800; color: #ee7f0a; margin: 0; }

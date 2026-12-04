@@ -1,0 +1,47 @@
+import ItemsPage from './pages/ItemsPage.jsx'
+import OrganizerPage from './pages/OrganizerPage.jsx'
+import AdminPage from './pages/AdminPage.jsx'
+
+/*
+ * Popis stranica i tko ih smije otvoriti – jedno mjesto za kontrolu pristupa (T-08).
+ *
+ *   roles izostavljen   → javna stranica (vidi je i neprijavljeni korisnik)
+ *   roles: []           → samo prijavljeni korisnik, bilo koja uloga
+ *   roles: ['Organizer']→ samo navedene uloge
+ *
+ * Nova stranica = novi redak ovdje (+ stavka u MENU ako treba biti u izborniku).
+ * Uloge su nazivi iz tablice role: 'Administrator', 'Organizer', 'Participant'.
+ */
+export const ROUTES = [
+  { path: '/', element: <ItemsPage /> },
+  { path: '/organizer', element: <OrganizerPage />, roles: ['Organizer'] },
+  { path: '/admin', element: <AdminPage />, roles: ['Administrator'] },
+]
+
+/** Stavke izbornika; svaka se prikazuje samo korisniku koji smije otvoriti tu stranicu. */
+export const MENU = [
+  { to: '/', label: 'Početna' },
+  { to: '/organizer', label: 'Moji kvizovi' },
+  { to: '/admin', label: 'Administracija' },
+]
+
+export function findRoute(pathname) {
+  return ROUTES.find((r) => r.path === pathname)
+}
+
+/** Smije li korisnik (ili null za neprijavljenog) otvoriti stranicu s danim pravilom. */
+export function canAccess(user, roles) {
+  if (roles === undefined) return true
+  if (!user) return false
+  return roles.length === 0 || roles.includes(user.role)
+}
+
+/** Stavke izbornika dostupne ovom korisniku. */
+export function menuFor(user) {
+  return MENU.filter((item) => canAccess(user, findRoute(item.to)?.roles))
+}
+
+/** Dopušta samo lokalne putanje (npr. "/admin"), da ?next= ne može voditi na drugu stranicu na internetu. */
+export function safeNext(next) {
+  return next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : '/'
+}
