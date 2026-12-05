@@ -1,19 +1,20 @@
+
 package com.example.app.user;
+
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import java.util.Optional;
-
 public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByEmailIgnoreCase(String email);
     boolean existsByUsernameIgnoreCase(String username);
+    boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);
+    boolean existsByUsernameIgnoreCaseAndIdNot(String username, Long id);
 
-    /** Korisnik zajedno s ulogom (uloga je inače LAZY), za prijavu. */
     @EntityGraph(attributePaths = "role")
     Optional<User> findWithRoleByEmailIgnoreCase(String email);
 
-    /** Korisnik zajedno s ulogom, za provjeru tko je prijavljen u sesiji. */
     @EntityGraph(attributePaths = "role")
     Optional<User> findWithRoleById(Long id);
 }
