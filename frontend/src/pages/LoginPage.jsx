@@ -2,13 +2,17 @@ import { useState } from 'react'
 import { login, ApiError } from '../api.js'
 import { navigate, Link } from '../router.jsx'
 import { useAuth } from '../auth.jsx'
+import { safeNext } from '../routes.jsx'
 import Brand from '../components/Brand.jsx'
 import Icon from '../components/Icon.jsx'
 import Field from '../components/Field.jsx'
 import AuthLayout from './AuthLayout.jsx'
 
 export default function LoginPage({ search }) {
-  const justRegistered = new URLSearchParams(search).get('registered') === '1'
+  const params = new URLSearchParams(search)
+  const justRegistered = params.get('registered') === '1'
+  // Ako je korisnik poslan na prijavu sa zaštićene stranice, nakon prijave ga vraćamo na nju.
+  const next = params.get('next')
   const { setUser } = useAuth()
 
   const [values, setValues] = useState({ email: '', password: '' })
@@ -38,7 +42,7 @@ export default function LoginPage({ search }) {
     try {
       const user = await login(values.email, values.password)
       setUser(user)
-      navigate('/')
+      navigate(safeNext(next), { replace: true })
     } catch (err) {
       // 401: "Pogrešan e-mail ili lozinka", 403: račun deaktiviran – poruka dolazi s backenda.
       if (err instanceof ApiError && err.fieldErrors.form) {
@@ -63,6 +67,9 @@ export default function LoginPage({ search }) {
 
         {justRegistered && !formError && (
           <p className="auth__success">Registracija je uspješna! Sada se možeš prijaviti.</p>
+        )}
+        {next && !justRegistered && !formError && (
+          <p className="auth__note">Za tu stranicu se prvo trebaš prijaviti.</p>
         )}
         {formError && (
           <p className="auth__error" role="alert">

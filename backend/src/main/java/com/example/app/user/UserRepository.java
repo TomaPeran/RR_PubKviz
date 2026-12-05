@@ -17,4 +17,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     @EntityGraph(attributePaths = "role")
     Optional<User> findWithRoleById(Long id);
+
+    /** Broj korisnika s danom ulogom, npr. countByRole_Name("Participant"). */
+    long countByRole_Name(String roleName);
 }

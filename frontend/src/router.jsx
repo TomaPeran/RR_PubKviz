@@ -3,8 +3,13 @@ import { useEffect, useState } from 'react'
 // Minimalni router bez dodatnih paketa: prati URL i mijenja ga bez ponovnog učitavanja stranice.
 // Ako tim kasnije (T-04) uvede react-router, ovu datoteku je dovoljno zamijeniti.
 
-export function navigate(to) {
-  window.history.pushState(null, '', to)
+/**
+ * Prelazak na drugu stranicu. S `{ replace: true }` trenutna stranica se zamjenjuje u povijesti
+ * preglednika (koristi se za preusmjeravanja, da gumb Natrag ne vraća na stranicu koja odmah opet preusmjerava).
+ */
+export function navigate(to, { replace = false } = {}) {
+  if (replace) window.history.replaceState(null, '', to)
+  else window.history.pushState(null, '', to)
   window.dispatchEvent(new PopStateEvent('popstate'))
 }
 
