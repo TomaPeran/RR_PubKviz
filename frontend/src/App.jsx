@@ -4,6 +4,7 @@ import { AuthProvider, useAuth, roleLabel } from './auth.jsx'
 import { findRoute, canAccess, menuFor, safeNext } from './routes.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import UserPage from './pages/UserPage.jsx'
 import StatusPage from './pages/StatusPage.jsx'
 
 export default function App() {
@@ -16,8 +17,17 @@ export default function App() {
 
 function Routes() {
   const { pathname, search } = useLocation()
-  const { user, loading } = useAuth()
+  const { user, loading, logout } = useAuth()
   const onAuthPage = pathname === '/register' || pathname === '/login'
+  
+  const log_out = async () => {
+    try {
+      await logout()
+      navigate('/login')
+    } catch (error) {
+      console.error('Greška prilikom odjave:', error)
+    }
+  }
   const route = findRoute(pathname)
   // Zaštićena stranica, a nitko nije prijavljen → na prijavu, uz povratak na ovu stranicu nakon prijave.
   const mustLogIn = !loading && !user && route?.roles !== undefined
@@ -37,6 +47,7 @@ function Routes() {
   // Registracija i prijava zauzimaju cijeli ekran (bez navigacije i bez uskog stupca).
   if (!user && pathname === '/register') return <RegisterPage />
   if (!user && pathname === '/login') return <LoginPage search={search} />
+  if (user && pathname === '/user') return <UserPage />
 
   let page
   if (!route) page = <StatusPage code={404} />
@@ -46,20 +57,25 @@ function Routes() {
   return (
     <div className="page">
       <nav className="nav">
+        
         {menuFor(user).map((item) => (
           <Link key={item.to} to={item.to} className={item.to === pathname ? 'active' : undefined}>
             {item.label}
           </Link>
         ))}
         {user ? (
+          <>Prijavljen kao <Link to="/user"><strong>{user.name}</strong></Link> {"("} {roleLabel(user.role)} {")"}
           <span className="nav__user">
-            Prijavljen kao <strong>{user.name}</strong> · {roleLabel(user.role)}
-          </span>
+            <a href="/login" onClick={(e) => {
+            e.preventDefault()
+            log_out()
+          }}>Logout </a>
+          </span></>
         ) : (
-          <>
-            <Link to="/register">Registracija</Link>
+          <span className="nav__user">
+            <Link to="/register">Registracija</Link> {" · "}
             <Link to="/login">Prijava</Link>
-          </>
+          </span>
         )}
       </nav>
       <main>{page}</main>

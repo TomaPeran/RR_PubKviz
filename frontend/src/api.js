@@ -11,17 +11,24 @@ export class ApiError extends Error {
 
 async function request(path, options) {
   const res = await fetch(`${BASE}${path}`, {
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     ...options,
   })
+
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
     throw new ApiError(res.status, body.errors ?? {})
   }
+
+  if (res.status === 204) return null
+
   return res.json()
 }
 
-export const getItems = () => request('/items')
+export const getItems = () => 
+  request('/items')
+
 export const createItem = (name) =>
   request('/items', { method: 'POST', body: JSON.stringify({ name }) })
 
@@ -33,6 +40,25 @@ export const login = (email, password) =>
   request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) })
 
 /** Trenutno prijavljeni korisnik; baca ApiError 401 ako nitko nije prijavljen. */
+export const me = () =>
+  request('/auth/me')
+
+export const logout = () =>
+  request('/auth/logout', { method: 'POST' })
+
+export const updateProfile = (data) =>
+  request('/users/me', {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  })
+
+export const changePassword = (data) =>
+  request('/users/me/password', {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  })
+
+  
 export const me = () => request('/auth/me')
 
 /** Podaci za stranice zaštićene ulogom (backend vraća 401/403 ako uloga ne odgovara). */

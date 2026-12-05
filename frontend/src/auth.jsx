@@ -1,12 +1,8 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { me } from './api.js'
+import { me, logout as apiLogout } from './api.js'
 
 const AuthContext = createContext(null)
 
-/**
- * Pamti tko je prijavljen. Pri svakom učitavanju stranice pita backend (GET /api/auth/me),
- * pa korisnik ostaje prijavljen i nakon osvježavanja – sesija živi na serveru, a ne u pregledniku.
- */
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -18,8 +14,13 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false))
   }, [])
 
+  const logout = async () => {
+    await apiLogout()
+    setUser(null)
+  }
+
   return (
-    <AuthContext.Provider value={{ user, setUser, loading }}>
+    <AuthContext.Provider value={{ user, setUser, loading, logout }}>
       {children}
     </AuthContext.Provider>
   )
@@ -29,5 +30,10 @@ export function useAuth() {
   return useContext(AuthContext)
 }
 
-const ROLE_NAMES = { Administrator: 'Administrator', Organizer: 'Organizator', Participant: 'Sudionik' }
+const ROLE_NAMES = {
+  Administrator: 'Administrator',
+  Organizer: 'Organizator',
+  Participant: 'Sudionik'
+}
+
 export const roleLabel = (role) => ROLE_NAMES[role] ?? role
