@@ -58,9 +58,11 @@ export const changePassword = (data) =>
     body: JSON.stringify(data),
   })
 
-  
-export const me = () => request('/auth/me')
-
 /** Podaci za stranice zaštićene ulogom (backend vraća 401/403 ako uloga ne odgovara). */
 export const getOrganizerPanel = () => request('/organizer/panel')
 export const getAdminPanel = () => request('/admin/panel')
+
+/** Kvizovi (samo Organizator). */
+export const createQuiz = (data) =>
+  request('/quizzes', { method: 'POST', body: JSON.stringify(data) })
+export const getMyQuizzes = () => request('/quizzes/mine')

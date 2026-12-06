@@ -26,5 +26,25 @@ button:disabled { opacity: .6; cursor: default; }
 .panel__table { border-collapse: collapse; margin: 1rem 0; min-width: 280px; }
 .panel__table th, .panel__table td { text-align: left; padding: .4rem .8rem; border-bottom: 1px solid #e5e5e5; }
 
+/* Kvizovi (organizator) */
+.page__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.btn.btn--small { height: 36px; padding: 0 14px; font-size: 13px; text-decoration: none; display: inline-flex; }
+.quiz-form { display: flex; flex-direction: column; gap: 16px; max-width: 520px; }
+.quiz-form__actions { display: flex; align-items: center; gap: 16px; }
+.field__optional { font-weight: 400; color: #999; }
+.field__control textarea {
+  width: 100%; padding: 10px 12px; border: 1px solid #e4ddd1; border-radius: 8px;
+  font: inherit; font-size: 14px; resize: vertical; outline: none;
+}
+.field__control textarea:focus { border-color: #ee7f0a; box-shadow: 0 0 0 3px rgba(238, 127, 10, 0.18); }
+.quiz-list { list-style: none; padding: 0; margin: 1rem 0; display: flex; flex-direction: column; gap: 10px; }
+.quiz-card { border: 1px solid #e5e5e5; border-radius: 10px; padding: 12px 14px; }
+.quiz-card__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.quiz-card__meta { color: #666; font-size: .9rem; margin-top: 4px; }
+.quiz-card__desc { margin: 6px 0 0; font-size: .9rem; }
+.badge { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #eee; color: #555; white-space: nowrap; }
+.badge--open { background: #edf7ee; color: #2e6b32; }
+.badge--cancelled { background: #fdecea; color: #a12a1f; }
+
 .status { text-align: center; padding: 2rem 0; }
 .status__code { font-size: 3rem; font-weight: 800; color: #ee7f0a; margin: 0; }

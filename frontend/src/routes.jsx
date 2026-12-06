@@ -1,5 +1,6 @@
 import ItemsPage from './pages/ItemsPage.jsx'
 import OrganizerPage from './pages/OrganizerPage.jsx'
+import CreateQuizPage from './pages/CreateQuizPage.jsx'
 import AdminPage from './pages/AdminPage.jsx'
 
 /*
@@ -15,6 +16,7 @@ import AdminPage from './pages/AdminPage.jsx'
 export const ROUTES = [
   { path: '/', element: <ItemsPage /> },
   { path: '/organizer', element: <OrganizerPage />, roles: ['Organizer'] },
+  { path: '/organizer/quizzes/new', element: <CreateQuizPage />, roles: ['Organizer'] },
   { path: '/admin', element: <AdminPage />, roles: ['Administrator'] },
 ]
 

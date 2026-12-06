@@ -1,0 +1,114 @@
+import { useState } from 'react'
+import { createQuiz, ApiError } from '../api.js'
+import { navigate, Link } from '../router.jsx'
+import Field from '../components/Field.jsx'
+
+const EMPTY = { name: '', description: '', date: '', time: '', location: '', maxTeams: '' }
+
+/** Današnji datum u obliku "2026-12-06" za atribut min na polju za datum. */
+function today() {
+  const d = new Date()
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+// Iste provjere kao na backendu (CreateQuizRequest.java), da korisnik grešku vidi odmah.
+export function validate(v) {
+  const e = {}
+  if (!v.name.trim()) e.name = 'Naziv je obavezan'
+  if (!v.date) e.date = 'Datum je obavezan'
+  if (!v.time) e.time = 'Vrijeme je obavezno'
+  if (v.date && v.time && new Date(`${v.date}T${v.time}`) <= new Date()) {
+    e.date = 'Datum i vrijeme ne mogu biti u prošlosti'
+  }
+  if (!v.location.trim()) e.location = 'Lokacija je obavezna'
+  const max = Number(v.maxTeams)
+  if (v.maxTeams === '') e.maxTeams = 'Maksimalan broj timova je obavezan'
+  else if (!Number.isInteger(max) || max < 1) e.maxTeams = 'Maksimalan broj timova mora biti cijeli broj barem 1'
+  else if (max > 500) e.maxTeams = 'Maksimalan broj timova može biti najviše 500'
+  return e
+}
+
+export default function CreateQuizPage() {
+  const [values, setValues] = useState(EMPTY)
+  const [errors, setErrors] = useState({})
+  const [formError, setFormError] = useState(null)
+  const [submitting, setSubmitting] = useState(false)
+
+  function onChange(e) {
+    const { name, value } = e.target
+    setValues((v) => ({ ...v, [name]: value }))
+    if (errors[name]) setErrors((er) => ({ ...er, [name]: undefined }))
+  }
+
+  async function onSubmit(e) {
+    e.preventDefault()
+    setFormError(null)
+    const found = validate(values)
+    setErrors(found)
+    if (Object.keys(found).length) return
+
+    setSubmitting(true)
+    try {
+      await createQuiz({
+        name: values.name,
+        description: values.description,
+        // Datum i vrijeme u lokalnoj zoni preglednika → jedan trenutak (UTC) za backend.
+        startsAt: new Date(`${values.date}T${values.time}`).toISOString(),
+        location: values.location,
+        maxTeams: Number(values.maxTeams),
+      })
+      navigate('/organizer?created=1')
+    } catch (err) {
+      if (err instanceof ApiError && Object.keys(err.fieldErrors).length) {
+        const { startsAt, form, ...rest } = err.fieldErrors
+        setErrors(startsAt ? { ...rest, date: startsAt } : rest)
+        if (form) setFormError(form)
+      } else {
+        setFormError('Kviz trenutno nije moguće spremiti. Pokušaj ponovno.')
+      }
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <section>
+      <h1>Novi kviz</h1>
+      <form className="quiz-form" onSubmit={onSubmit} noValidate>
+        {formError && <p className="auth__error" role="alert">{formError}</p>}
+
+        <Field name="name" label="Naziv" placeholder="Božićni pub kviz" maxLength={200}
+               value={values.name} onChange={onChange} error={errors.name} />
+
+        <div className="field">
+          <label className="field__label" htmlFor="description">Opis <span className="field__optional">(nije obavezno)</span></label>
+          <div className="field__control">
+            <textarea id="description" name="description" rows={3} maxLength={2000}
+                      placeholder="Teme, pravila, nagrade…" value={values.description} onChange={onChange} />
+          </div>
+        </div>
+
+        <div className="field-grid">
+          <Field name="date" label="Datum" type="date" min={today()}
+                 value={values.date} onChange={onChange} error={errors.date} />
+          <Field name="time" label="Vrijeme" type="time"
+                 value={values.time} onChange={onChange} error={errors.time} />
+        </div>
+
+        <Field name="location" label="Lokacija" placeholder="Pub Cedar & Anchor, Ilica 12" maxLength={255}
+               value={values.location} onChange={onChange} error={errors.location} />
+
+        <Field name="maxTeams" label="Maksimalan broj timova" type="number" min={1} max={500} step={1}
+               placeholder="npr. 12" value={values.maxTeams} onChange={onChange} error={errors.maxTeams} />
+
+        <div className="quiz-form__actions">
+          <button type="submit" className="btn" disabled={submitting}>
+            {submitting ? 'Spremam…' : 'Kreiraj kviz'}
+          </button>
+          <Link to="/organizer" className="link">Odustani</Link>
+        </div>
+      </form>
+    </section>
+  )
+}

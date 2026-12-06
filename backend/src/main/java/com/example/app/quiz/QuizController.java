@@ -1,0 +1,37 @@
+package com.example.app.quiz;
+
+import com.example.app.auth.AccessInterceptor;
+import com.example.app.auth.RequireRole;
+import com.example.app.user.Role;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/quizzes")
+public class QuizController {
+
+    private final QuizService quizService;
+
+    public QuizController(QuizService quizService) {
+        this.quizService = quizService;
+    }
+
+    /** Kreiranje kviza – samo Organizator (ostali dobiju 401/403 od AccessInterceptora). */
+    @PostMapping
+    @RequireRole(Role.ORGANIZER)
+    @ResponseStatus(HttpStatus.CREATED)
+    public QuizResponse create(@Valid @RequestBody CreateQuizRequest request, HttpServletRequest http) {
+        return quizService.create(request, AccessInterceptor.currentUser(http));
+    }
+
+    /** Kvizovi prijavljenog organizatora (stranica "Moji kvizovi"). */
+    @GetMapping("/mine")
+    @RequireRole(Role.ORGANIZER)
+    public List<QuizResponse> mine(HttpServletRequest http) {
+        return quizService.mine(AccessInterceptor.currentUser(http));
+    }
+}
