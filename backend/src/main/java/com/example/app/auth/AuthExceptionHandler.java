@@ -12,9 +12,10 @@ import java.util.Map;
 
 /**
  * Greške vraća u obliku {"errors": {"polje": "poruka"}} kako bi frontend
- * mogao prikazati poruku uz pogrešno polje.
+ * mogao prikazati poruku uz pogrešno polje. Vrijedi za sve controllere u aplikaciji
+ * (auth, user, quiz…), ne samo za ovaj paket.
  */
-@RestControllerAdvice(basePackages = "com.example.app.auth")
+@RestControllerAdvice(basePackages = "com.example.app")
 public class AuthExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
