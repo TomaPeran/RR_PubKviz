@@ -26,5 +26,67 @@ button:disabled { opacity: .6; cursor: default; }
 .panel__table { border-collapse: collapse; margin: 1rem 0; min-width: 280px; }
 .panel__table th, .panel__table td { text-align: left; padding: .4rem .8rem; border-bottom: 1px solid #e5e5e5; }
 
+/* Kvizovi (organizator) */
+.page__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.btn.btn--small { height: 36px; padding: 0 14px; font-size: 13px; text-decoration: none; display: inline-flex; }
+.quiz-form { display: flex; flex-direction: column; gap: 16px; max-width: 520px; }
+.quiz-form__actions { display: flex; align-items: center; gap: 16px; }
+.field__optional { font-weight: 400; color: #999; }
+.field__control textarea {
+  width: 100%; padding: 10px 12px; border: 1px solid #e4ddd1; border-radius: 8px;
+  font: inherit; font-size: 14px; resize: vertical; outline: none;
+}
+.field__control textarea:focus { border-color: #ee7f0a; box-shadow: 0 0 0 3px rgba(238, 127, 10, 0.18); }
+.quiz-list { list-style: none; padding: 0; margin: 1rem 0; display: flex; flex-direction: column; gap: 10px; }
+.quiz-card { border: 1px solid #e5e5e5; border-radius: 10px; padding: 12px 14px; }
+.quiz-card__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.quiz-card__meta { color: #666; font-size: .9rem; margin-top: 4px; }
+.quiz-card__desc { margin: 6px 0 0; font-size: .9rem; }
+.badge { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #eee; color: #555; white-space: nowrap; }
+.badge--open { background: #edf7ee; color: #2e6b32; }
+.badge--cancelled { background: #fdecea; color: #a12a1f; }
+
 .status { text-align: center; padding: 2rem 0; }
 .status__code { font-size: 3rem; font-weight: 800; color: #ee7f0a; margin: 0; }
+
+/* Otkazivanje kviza */
+.quiz-card--cancelled .quiz-card__top strong { color: #888; text-decoration: line-through; }
+.quiz-card__actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+
+.btn.btn--danger { background: #c62828; }
+.btn.btn--danger:hover:not(:disabled) { background: #a71f1f; }
+.btn.btn--ghost { background: #fff; color: #1c1410; border: 1px solid #e4ddd1; }
+.btn.btn--ghost:hover:not(:disabled) { background: #f6f2ea; }
+.btn.btn--outline-danger { background: #fff; color: #c62828; border: 1px solid #e6b3b0; }
+.btn.btn--outline-danger:hover:not(:disabled) { background: #fdecea; }
+
+/* Prozor za potvrdu (ConfirmDialog) */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 1000;
+  display: grid; place-items: center; padding: 20px;
+  background: rgba(23, 16, 10, 0.55);
+}
+.modal {
+  position: relative; overflow: hidden;
+  width: 100%; max-width: 440px; padding: 24px 24px 28px;
+  background: #fff; border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.modal__icon {
+  display: grid; place-items: center;
+  width: 44px; height: 44px; border-radius: 12px;
+  background: #fdecea; color: #c62828;
+}
+.modal h2 { margin: 4px 0 0; font-size: 20px; letter-spacing: -0.01em; }
+.modal__body { font-size: 14px; line-height: 1.5; color: #5a4f47; }
+.modal__body p { margin: 0 0 8px; }
+.modal__actions { display: flex; gap: 10px; margin-top: 6px; }
+.modal__actions .btn { flex: 1; }
+.modal__timer { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #f3e1df; }
+.modal__timer span {
+  display: block; height: 100%; width: 100%; background: #c62828;
+  transform-origin: left; animation: modal-timer linear forwards;
+}
+@keyframes modal-timer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .modal__timer span { animation: none; transform: scaleX(1); } }

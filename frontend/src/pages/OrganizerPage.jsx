@@ -1,21 +1,116 @@
 import { useEffect, useState } from 'react'
-import { getOrganizerPanel } from '../api.js'
+import { getMyQuizzes, cancelQuiz, ApiError } from '../api.js'
+import ConfirmDialog from '../components/ConfirmDialog.jsx'
+import { Link, useLocation } from '../router.jsx'
+import { quizStatusLabel, formatQuizDate } from '../quiz.js'
 
-// Stranica samo za Organizatora. Kreiranje i uređivanje kvizova dolazi u Sprintu 2 (T-11 i dalje).
+// Stranica samo za Organizatora: popis njegovih kvizova i kreiranje novog.
 export default function OrganizerPage() {
-  const [panel, setPanel] = useState(null)
+  const { search } = useLocation()
+  const justCreated = new URLSearchParams(search).get('created') === '1'
+  const [quizzes, setQuizzes] = useState(null)
   const [error, setError] = useState(null)
 
+  // Otkazivanje kviza: koji kviz se otkazuje (otvara prozor), je li zahtjev u tijeku, greška i poruka o uspjehu.
+  const [cancelTarget, setCancelTarget] = useState(null)
+  const [cancelling, setCancelling] = useState(false)
+  const [cancelError, setCancelError] = useState(null)
+  const [notice, setNotice] = useState(null)
+
   useEffect(() => {
-    getOrganizerPanel().then(setPanel).catch((e) => setError(e.message))
+    getMyQuizzes().then(setQuizzes).catch((e) => setError(e.message))
   }, [])
+
+  function openCancel(quiz) {
+    setNotice(null)
+    setCancelError(null)
+    setCancelTarget(quiz)
+  }
+
+  async function confirmCancel() {
+    setCancelling(true)
+    setCancelError(null)
+    try {
+      const updated = await cancelQuiz(cancelTarget.id)
+      setQuizzes((list) => list.map((q) => (q.id === updated.id ? updated : q)))
+      setNotice(`Kviz „${cancelTarget.name}“ je otkazan.`)
+      setCancelTarget(null)
+    } catch (err) {
+      setCancelError(
+        err instanceof ApiError && err.fieldErrors.form
+          ? err.fieldErrors.form
+          : 'Otkazivanje trenutno nije moguće. Pokušaj ponovno.'
+      )
+      // Popis možda više nije točan (npr. kviz je u međuvremenu već otkazan) – osvježi ga.
+      getMyQuizzes().then(setQuizzes).catch(() => {})
+    } finally {
+      setCancelling(false)
+    }
+  }
 
   return (
     <section>
-      <h1>Moji kvizovi</h1>
-      {panel && <p>Dobro došao, {panel.organizer}! Ovo je stranica samo za organizatore.</p>}
-      {error && <p className="panel__error">Podaci nisu dostupni ({error}).</p>}
-      <p className="panel__note">Kreiranje kvizova, pitanja i provedba kviza dolaze u Sprintu 2.</p>
+      <div className="page__head">
+        <h1>Moji kvizovi</h1>
+        <Link to="/organizer/quizzes/new" className="btn btn--small">+ Novi kviz</Link>
+      </div>
+
+      {notice ? (
+        <p className="auth__success">{notice}</p>
+      ) : (
+        justCreated && <p className="auth__success">Kviz je kreiran i otvoren za prijave.</p>
+      )}
+      {error && <p className="panel__error">Kvizovi nisu dostupni ({error}).</p>}
+
+      {quizzes && quizzes.length === 0 && (
+        <p className="panel__note">Još nemaš nijedan kviz. Kreiraj prvi gumbom „Novi kviz“.</p>
+      )}
+
+      {quizzes && quizzes.length > 0 && (
+        <ul className="quiz-list">
+          {quizzes.map((q) => (
+            <li key={q.id} className={`quiz-card${q.status === 'cancelled' ? ' quiz-card--cancelled' : ''}`}>
+              <div className="quiz-card__top">
+                <strong>{q.name}</strong>
+                <span className={`badge badge--${q.status}`}>{quizStatusLabel(q.status)}</span>
+              </div>
+              <div className="quiz-card__meta">
+                {formatQuizDate(q.startsAt)} · {q.location} · do {q.maxTeams} timova
+              </div>
+              {q.description && <p className="quiz-card__desc">{q.description}</p>}
+              {q.status === 'open' && (
+                <div className="quiz-card__actions">
+                  <button
+                    type="button"
+                    className="btn btn--small btn--outline-danger"
+                    onClick={() => openCancel(q)}
+                  >
+                    Otkaži kviz
+                  </button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {cancelTarget && (
+        <ConfirmDialog
+          title="Otkazati kviz?"
+          confirmLabel="Da, otkaži kviz"
+          cancelLabel="Ne, zadrži"
+          busyLabel="Otkazujem…"
+          busy={cancelling}
+          error={cancelError}
+          onConfirm={confirmCancel}
+          onCancel={() => setCancelTarget(null)}
+        >
+          <p>
+            Jesi li siguran da želiš otkazati kviz <strong>{cancelTarget.name}</strong>?
+          </p>
+          <p>Kviz će biti označen kao otkazan. Ovu radnju ne možeš poništiti.</p>
+        </ConfirmDialog>
+      )}
     </section>
   )
 }
