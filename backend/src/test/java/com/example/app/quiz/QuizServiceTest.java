@@ -1,14 +1,18 @@
 package com.example.app.quiz;
 
 import com.example.app.auth.CurrentUser;
+import com.example.app.auth.FieldErrorsException;
 import com.example.app.user.Role;
 import com.example.app.user.User;
 import com.example.app.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.http.HttpStatus;
 
 import java.time.OffsetDateTime;
+import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -69,5 +73,93 @@ class QuizServiceTest {
         assertNull(quiz.getDescription());
         assertEquals(8L, quiz.getMaxTeams());
         assertEquals(NEXT_WEEK, quiz.getStartsAt());
+    }
+
+    // ---- otkazivanje kviza ----
+
+    private Quiz existingQuiz() {
+        Quiz quiz = new Quiz(organizerEntity, "Kviz", null, NEXT_WEEK, "Pub", 8);
+        when(quizzes.findById(10L)).thenReturn(Optional.of(quiz));
+        return quiz;
+    }
+
+    private static void assertFailure(FieldErrorsException e, HttpStatus status, String message) {
+        assertEquals(status, e.getStatus());
+        assertEquals(Map.of("form", message), e.getErrors());
+    }
+
+    @Test
+    void organizerCanCancelOwnOpenQuiz() {
+        Quiz quiz = existingQuiz();
+
+        QuizResponse response = service.cancel(10L, ORGANIZER);
+
+        assertEquals(Quiz.CANCELLED, quiz.getStatus());
+        assertEquals("cancelled", response.status());
+    }
+
+    @Test
+    void unknownQuizIsNotFound() {
+        when(quizzes.findById(99L)).thenReturn(Optional.empty());
+
+        FieldErrorsException e = assertThrows(FieldErrorsException.class, () -> service.cancel(99L, ORGANIZER));
+
+        assertFailure(e, HttpStatus.NOT_FOUND, QuizService.NOT_FOUND);
+    }
+
+    @Test
+    void organizerCannotCancelSomeoneElsesQuiz() {
+        Quiz quiz = existingQuiz();
+        CurrentUser other = new CurrentUser(5L, "Drugi", "drugi", "drugi@example.com", Role.ORGANIZER);
+
+        FieldErrorsException e = assertThrows(FieldErrorsException.class, () -> service.cancel(10L, other));
+
+        assertFailure(e, HttpStatus.FORBIDDEN, QuizService.NOT_YOURS);
+        assertEquals(Quiz.OPEN, quiz.getStatus());
+    }
+
+    @Test
+    void alreadyCancelledQuizCannotBeCancelledAgain() {
+        Quiz quiz = existingQuiz();
+        quiz.cancel();
+
+        FieldErrorsException e = assertThrows(FieldErrorsException.class, () -> service.cancel(10L, ORGANIZER));
+
+        assertFailure(e, HttpStatus.CONFLICT, QuizService.ALREADY_CANCELLED);
+    }
+
+    @Test
+    void quizThatIsNoLongerOpenCannotBeCancelled() throws Exception {
+        Quiz quiz = existingQuiz();
+        java.lang.reflect.Field status = Quiz.class.getDeclaredField("status");
+        status.setAccessible(true);
+        status.set(quiz, Quiz.FINISHED);
+
+        FieldErrorsException e = assertThrows(FieldErrorsException.class, () -> service.cancel(10L, ORGANIZER));
+
+        assertFailure(e, HttpStatus.CONFLICT, QuizService.NOT_CANCELLABLE);
+        assertEquals(Quiz.FINISHED, quiz.getStatus());
+    }
+
+    // ---- automatsko zatvaranje nakon vremena početka ----
+
+    @Test
+    void quizWhoseStartTimeHasPassedCannotBeCancelledEvenIfStillMarkedOpen() {
+        Quiz quiz = new Quiz(organizerEntity, "Kviz", null, OffsetDateTime.now().minusMinutes(5), "Pub", 8);
+        when(quizzes.findById(10L)).thenReturn(Optional.of(quiz));
+
+        FieldErrorsException e = assertThrows(FieldErrorsException.class, () -> service.cancel(10L, ORGANIZER));
+
+        assertFailure(e, HttpStatus.CONFLICT, QuizService.NOT_CANCELLABLE);
+        assertEquals(Quiz.OPEN, quiz.getStatus());
+    }
+
+    @Test
+    void startedQuizzesAreFinishedAndCountIsReturned() {
+        when(quizzes.finishStarted(any(OffsetDateTime.class))).thenReturn(3);
+
+        assertEquals(3, service.finishStartedQuizzes());
+
+        verify(quizzes).finishStarted(any(OffsetDateTime.class));
     }
 }

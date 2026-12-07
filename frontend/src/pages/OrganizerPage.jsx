@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { getMyQuizzes } from '../api.js'
+import { getMyQuizzes, cancelQuiz, ApiError } from '../api.js'
+import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { Link, useLocation } from '../router.jsx'
 import { quizStatusLabel, formatQuizDate } from '../quiz.js'
 
@@ -10,9 +11,42 @@ export default function OrganizerPage() {
   const [quizzes, setQuizzes] = useState(null)
   const [error, setError] = useState(null)
 
+  // Otkazivanje kviza: koji kviz se otkazuje (otvara prozor), je li zahtjev u tijeku, greška i poruka o uspjehu.
+  const [cancelTarget, setCancelTarget] = useState(null)
+  const [cancelling, setCancelling] = useState(false)
+  const [cancelError, setCancelError] = useState(null)
+  const [notice, setNotice] = useState(null)
+
   useEffect(() => {
     getMyQuizzes().then(setQuizzes).catch((e) => setError(e.message))
   }, [])
+
+  function openCancel(quiz) {
+    setNotice(null)
+    setCancelError(null)
+    setCancelTarget(quiz)
+  }
+
+  async function confirmCancel() {
+    setCancelling(true)
+    setCancelError(null)
+    try {
+      const updated = await cancelQuiz(cancelTarget.id)
+      setQuizzes((list) => list.map((q) => (q.id === updated.id ? updated : q)))
+      setNotice(`Kviz „${cancelTarget.name}“ je otkazan.`)
+      setCancelTarget(null)
+    } catch (err) {
+      setCancelError(
+        err instanceof ApiError && err.fieldErrors.form
+          ? err.fieldErrors.form
+          : 'Otkazivanje trenutno nije moguće. Pokušaj ponovno.'
+      )
+      // Popis možda više nije točan (npr. kviz je u međuvremenu već otkazan) – osvježi ga.
+      getMyQuizzes().then(setQuizzes).catch(() => {})
+    } finally {
+      setCancelling(false)
+    }
+  }
 
   return (
     <section>
@@ -21,7 +55,11 @@ export default function OrganizerPage() {
         <Link to="/organizer/quizzes/new" className="btn btn--small">+ Novi kviz</Link>
       </div>
 
-      {justCreated && <p className="auth__success">Kviz je kreiran i otvoren za prijave.</p>}
+      {notice ? (
+        <p className="auth__success">{notice}</p>
+      ) : (
+        justCreated && <p className="auth__success">Kviz je kreiran i otvoren za prijave.</p>
+      )}
       {error && <p className="panel__error">Kvizovi nisu dostupni ({error}).</p>}
 
       {quizzes && quizzes.length === 0 && (
@@ -31,7 +69,7 @@ export default function OrganizerPage() {
       {quizzes && quizzes.length > 0 && (
         <ul className="quiz-list">
           {quizzes.map((q) => (
-            <li key={q.id} className="quiz-card">
+            <li key={q.id} className={`quiz-card${q.status === 'cancelled' ? ' quiz-card--cancelled' : ''}`}>
               <div className="quiz-card__top">
                 <strong>{q.name}</strong>
                 <span className={`badge badge--${q.status}`}>{quizStatusLabel(q.status)}</span>
@@ -40,9 +78,38 @@ export default function OrganizerPage() {
                 {formatQuizDate(q.startsAt)} · {q.location} · do {q.maxTeams} timova
               </div>
               {q.description && <p className="quiz-card__desc">{q.description}</p>}
+              {q.status === 'open' && (
+                <div className="quiz-card__actions">
+                  <button
+                    type="button"
+                    className="btn btn--small btn--outline-danger"
+                    onClick={() => openCancel(q)}
+                  >
+                    Otkaži kviz
+                  </button>
+                </div>
+              )}
             </li>
           ))}
         </ul>
+      )}
+
+      {cancelTarget && (
+        <ConfirmDialog
+          title="Otkazati kviz?"
+          confirmLabel="Da, otkaži kviz"
+          cancelLabel="Ne, zadrži"
+          busyLabel="Otkazujem…"
+          busy={cancelling}
+          error={cancelError}
+          onConfirm={confirmCancel}
+          onCancel={() => setCancelTarget(null)}
+        >
+          <p>
+            Jesi li siguran da želiš otkazati kviz <strong>{cancelTarget.name}</strong>?
+          </p>
+          <p>Kviz će biti označen kao otkazan. Ovu radnju ne možeš poništiti.</p>
+        </ConfirmDialog>
       )}
     </section>
   )

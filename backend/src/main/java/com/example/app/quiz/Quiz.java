@@ -64,4 +64,7 @@ public class Quiz {
     public Long getMaxTeams() { return maxTeams; }
     public String getStatus() { return status; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
+
+    /** Otkazuje kviz (status "cancelled"). Pravila tko i kada smije otkazati su u QuizService. */
+    public void cancel() { this.status = CANCELLED; }
 }

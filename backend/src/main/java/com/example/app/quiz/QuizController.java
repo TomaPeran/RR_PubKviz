@@ -34,4 +34,11 @@ public class QuizController {
     public List<QuizResponse> mine(HttpServletRequest http) {
         return quizService.mine(AccessInterceptor.currentUser(http));
     }
+
+    /** Otkazivanje kviza – samo organizator koji ga je kreirao, dok je kviz otvoren za prijave. */
+    @PostMapping("/{id}/cancel")
+    @RequireRole(Role.ORGANIZER)
+    public QuizResponse cancel(@PathVariable Long id, HttpServletRequest http) {
+        return quizService.cancel(id, AccessInterceptor.currentUser(http));
+    }
 }

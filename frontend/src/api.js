@@ -66,3 +66,4 @@ export const getAdminPanel = () => request('/admin/panel')
 export const createQuiz = (data) =>
   request('/quizzes', { method: 'POST', body: JSON.stringify(data) })
 export const getMyQuizzes = () => request('/quizzes/mine')
+export const cancelQuiz = (id) => request(`/quizzes/${id}/cancel`, { method: 'POST' })

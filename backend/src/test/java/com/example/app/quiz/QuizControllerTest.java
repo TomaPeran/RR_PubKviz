@@ -4,17 +4,20 @@ import com.example.app.auth.AccessInterceptor;
 import com.example.app.auth.AuthController;
 import com.example.app.auth.AuthExceptionHandler;
 import com.example.app.auth.CurrentUser;
+import com.example.app.auth.FieldErrorsException;
 import com.example.app.auth.LoginService;
 import com.example.app.user.Role;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.time.OffsetDateTime;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -50,6 +53,9 @@ class QuizControllerTest {
         quizService = mock(QuizService.class);
         when(quizService.create(any(), any())).thenReturn(new QuizResponse(
                 10L, "Kviz", null, OffsetDateTime.now().plusDays(7), "Pub", 8L, Quiz.OPEN, 2L, OffsetDateTime.now()));
+
+        when(quizService.cancel(eq(10L), any())).thenReturn(new QuizResponse(
+                10L, "Kviz", null, OffsetDateTime.now().plusDays(7), "Pub", 8L, Quiz.CANCELLED, 2L, OffsetDateTime.now()));
 
         mvc = MockMvcBuilders.standaloneSetup(new QuizController(quizService))
                 .addInterceptors(new AccessInterceptor(loginService, new ObjectMapper()))
@@ -99,5 +105,33 @@ class QuizControllerTest {
                 .andExpect(jsonPath("$.errors.location").value("Lokacija je obavezna"))
                 .andExpect(jsonPath("$.errors.maxTeams").exists());
         verifyNoInteractions(quizService);
+    }
+
+    // ---- otkazivanje kviza ----
+
+    @Test
+    void organizerCanCancelQuiz() throws Exception {
+        mvc.perform(post("/api/quizzes/10/cancel").session(sessionFor(2)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("cancelled"));
+        verify(quizService).cancel(10L, ORGANIZER);
+    }
+
+    @Test
+    void cancelRequiresLoginAndOrganizerRole() throws Exception {
+        mvc.perform(post("/api/quizzes/10/cancel")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/quizzes/10/cancel").session(sessionFor(3))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/quizzes/10/cancel").session(sessionFor(1))).andExpect(status().isForbidden());
+        verify(quizService, never()).cancel(any(), any());
+    }
+
+    @Test
+    void cancelFailureIsReportedAsFormError() throws Exception {
+        when(quizService.cancel(eq(11L), any())).thenThrow(new FieldErrorsException(
+                HttpStatus.CONFLICT, Map.of("form", "Kviz je već otkazan")));
+
+        mvc.perform(post("/api/quizzes/11/cancel").session(sessionFor(2)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errors.form").value("Kviz je već otkazan"));
     }
 }
