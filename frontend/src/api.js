@@ -26,12 +26,6 @@ async function request(path, options) {
   return res.json()
 }
 
-export const getItems = () => 
-  request('/items')
-
-export const createItem = (name) =>
-  request('/items', { method: 'POST', body: JSON.stringify({ name }) })
-
 export const register = (data) =>
   request('/auth/register', { method: 'POST', body: JSON.stringify(data) })
 
