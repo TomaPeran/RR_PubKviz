@@ -67,3 +67,13 @@ export const createQuiz = (data) =>
   request('/quizzes', { method: 'POST', body: JSON.stringify(data) })
 export const getMyQuizzes = () => request('/quizzes/mine')
 export const cancelQuiz = (id) => request(`/quizzes/${id}/cancel`, { method: 'POST' })
+
+/** Pitanja kviza: { quiz, questions }. */
+export const getQuizQuestions = (quizId) => request(`/quizzes/${quizId}/questions`)
+/** data = { text, answers: [4 teksta], correctAnswer: 0–3 } */
+export const addQuestion = (quizId, data) =>
+  request(`/quizzes/${quizId}/questions`, { method: 'POST', body: JSON.stringify(data) })
+export const updateQuestion = (quizId, questionId, data) =>
+  request(`/quizzes/${quizId}/questions/${questionId}`, { method: 'PUT', body: JSON.stringify(data) })
+export const deleteQuestion = (quizId, questionId) =>
+  request(`/quizzes/${quizId}/questions/${questionId}`, { method: 'DELETE' })
