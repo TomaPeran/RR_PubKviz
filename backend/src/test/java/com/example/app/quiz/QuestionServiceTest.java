@@ -1,0 +1,257 @@
+package com.example.app.quiz;
+
+import com.example.app.auth.CurrentUser;
+import com.example.app.auth.FieldErrorsException;
+import com.example.app.user.Role;
+import com.example.app.user.User;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.http.HttpStatus;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+class QuestionServiceTest {
+
+    private static final CurrentUser ORGANIZER = new CurrentUser(2L, "Organizer Test", "organizer", "org@example.com", Role.ORGANIZER);
+    private static final CurrentUser OTHER = new CurrentUser(5L, "Drugi", "drugi", "drugi@example.com", Role.ORGANIZER);
+    private static final List<String> ANSWERS = List.of("Zagreb", "Split", "Rijeka", "Osijek");
+
+    private QuizRepository quizzes;
+    private QuestionRepository questions;
+    private User organizerEntity;
+    private Quiz quiz;
+    private QuestionService service;
+
+    @BeforeEach
+    void setUp() {
+        quizzes = mock(QuizRepository.class);
+        questions = mock(QuestionRepository.class);
+        organizerEntity = mock(User.class);
+        when(organizerEntity.getId()).thenReturn(2L);
+        quiz = new Quiz(organizerEntity, "Kviz", null, OffsetDateTime.now().plusDays(7), "Pub", 8);
+        when(quizzes.findById(10L)).thenReturn(Optional.of(quiz));
+        when(quizzes.findByIdForUpdate(10L)).thenReturn(Optional.of(quiz));
+        when(questions.save(any(Question.class))).thenAnswer(inv -> inv.getArgument(0));
+        service = new QuestionService(quizzes, questions);
+    }
+
+    private Question saved() {
+        ArgumentCaptor<Question> captor = ArgumentCaptor.forClass(Question.class);
+        verify(questions).save(captor.capture());
+        return captor.getValue();
+    }
+
+    private static void assertFailure(FieldErrorsException e, HttpStatus status, String field, String message) {
+        assertEquals(status, e.getStatus());
+        assertEquals(Map.of(field, message), e.getErrors());
+    }
+
+    @Test
+    void questionIsSavedWithFourAnswersAndOneMarkedCorrect() {
+        QuestionResponse response = service.add(10L,
+                new QuestionRequest("  Glavni grad Hrvatske?  ", ANSWERS, 0), ORGANIZER);
+
+        Question q = saved();
+        assertSame(quiz, q.getQuiz());
+        assertEquals("Glavni grad Hrvatske?", q.getText());
+        assertEquals(ANSWERS, q.getOptions().stream().map(AnswerOption::getText).toList());
+        assertEquals(List.of((short) 1, (short) 2, (short) 3, (short) 4),
+                q.getOptions().stream().map(AnswerOption::getPosition).toList());
+        assertEquals(List.of(true, false, false, false),
+                q.getOptions().stream().map(AnswerOption::isCorrect).toList());
+        assertEquals(0, response.correctAnswer());
+        assertEquals(ANSWERS, response.answers());
+    }
+
+    @Test
+    void newQuestionGoesAfterExistingOnes() {
+        when(questions.maxPosition(10L)).thenReturn(3L);
+
+        QuestionResponse response = service.add(10L, new QuestionRequest("P?", ANSWERS, 2), ORGANIZER);
+
+        assertEquals(4L, saved().getPosition());
+        assertEquals(4L, response.position());
+        assertEquals(2, response.correctAnswer());
+    }
+
+    @Test
+    void answersAreTrimmed() {
+        service.add(10L, new QuestionRequest("P?", List.of(" a ", "b", "c", " d"), 1), ORGANIZER);
+
+        assertEquals(List.of("a", "b", "c", "d"), saved().getOptions().stream().map(AnswerOption::getText).toList());
+    }
+
+    @Test
+    void duplicateAnswersAreRejected() {
+        FieldErrorsException e = assertThrows(FieldErrorsException.class, () -> service.add(10L,
+                new QuestionRequest("P?", List.of("Zagreb", "split", "Split ", "Osijek"), 0), ORGANIZER));
+
+        assertFailure(e, HttpStatus.BAD_REQUEST, "answers", QuestionService.DUPLICATE_ANSWERS);
+        verify(questions, never()).save(any());
+    }
+
+    @Test
+    void unknownQuizIsNotFound() {
+        when(quizzes.findByIdForUpdate(99L)).thenReturn(Optional.empty());
+
+        FieldErrorsException e = assertThrows(FieldErrorsException.class,
+                () -> service.add(99L, new QuestionRequest("P?", ANSWERS, 0), ORGANIZER));
+
+        assertFailure(e, HttpStatus.NOT_FOUND, "form", QuizService.NOT_FOUND);
+    }
+
+    @Test
+    void organizerCannotAddQuestionsToSomeoneElsesQuiz() {
+        FieldErrorsException e = assertThrows(FieldErrorsException.class,
+                () -> service.add(10L, new QuestionRequest("P?", ANSWERS, 0), OTHER));
+
+        assertFailure(e, HttpStatus.FORBIDDEN, "form", QuestionService.NOT_YOURS);
+        verify(questions, never()).save(any());
+    }
+
+    @Test
+    void cancelledQuizCannotGetNewQuestions() {
+        quiz.cancel();
+
+        FieldErrorsException e = assertThrows(FieldErrorsException.class,
+                () -> service.add(10L, new QuestionRequest("P?", ANSWERS, 0), ORGANIZER));
+
+        assertFailure(e, HttpStatus.CONFLICT, "form", QuestionService.NOT_EDITABLE);
+        verify(questions, never()).save(any());
+    }
+
+    @Test
+    void startedQuizCannotGetNewQuestionsEvenIfStillMarkedOpen() {
+        Quiz started = new Quiz(organizerEntity, "Kviz", null, OffsetDateTime.now().minusMinutes(5), "Pub", 8);
+        when(quizzes.findByIdForUpdate(11L)).thenReturn(Optional.of(started));
+
+        FieldErrorsException e = assertThrows(FieldErrorsException.class,
+                () -> service.add(11L, new QuestionRequest("P?", ANSWERS, 0), ORGANIZER));
+
+        assertFailure(e, HttpStatus.CONFLICT, "form", QuestionService.NOT_EDITABLE);
+    }
+
+    @Test
+    void listReturnsQuizAndQuestionsInOrder() {
+        when(questions.findByQuizIdOrderByPositionAsc(10L)).thenReturn(List.of(
+                new Question(quiz, "Prvo?", 1, ANSWERS, 3),
+                new Question(quiz, "Drugo?", 2, ANSWERS, 1)));
+
+        QuizQuestionsResponse response = service.list(10L, ORGANIZER);
+
+        assertEquals("Kviz", response.quiz().name());
+        assertEquals(List.of("Prvo?", "Drugo?"), response.questions().stream().map(QuestionResponse::text).toList());
+        assertEquals(List.of(3, 1), response.questions().stream().map(QuestionResponse::correctAnswer).toList());
+    }
+
+    // ---- uređivanje i brisanje ----
+
+    private Question existingQuestion(long id, long position, int correct) {
+        Question q = new Question(quiz, "Pitanje " + position, position, ANSWERS, correct);
+        when(questions.findByIdAndQuizId(id, 10L)).thenReturn(Optional.of(q));
+        return q;
+    }
+
+    @Test
+    void editChangesTextAnswersAndCorrectAnswer() {
+        Question q = existingQuestion(7L, 1, 0);
+
+        QuestionResponse response = service.update(10L, 7L,
+                new QuestionRequest(" Novo? ", List.of("a", " b ", "c", "d"), 2), ORGANIZER);
+
+        assertEquals("Novo?", q.getText());
+        assertEquals(List.of("a", "b", "c", "d"), q.getOptions().stream().map(AnswerOption::getText).toList());
+        assertEquals(List.of(false, false, true, false), q.getOptions().stream().map(AnswerOption::isCorrect).toList());
+        assertEquals(2, response.correctAnswer());
+        assertEquals(1L, q.getPosition());
+    }
+
+    @Test
+    void oldCorrectMarkIsSavedBeforeTheNewOne() {
+        Question q = existingQuestion(7L, 1, 0);
+        doAnswer(inv -> {
+            assertTrue(q.getOptions().stream().noneMatch(AnswerOption::isCorrect));
+            return null;
+        }).when(questions).flush();
+
+        service.update(10L, 7L, new QuestionRequest("P?", ANSWERS, 3), ORGANIZER);
+
+        verify(questions).flush();
+        assertTrue(q.getOptions().get(3).isCorrect());
+    }
+
+    @Test
+    void editingUnknownQuestionIsNotFound() {
+        when(questions.findByIdAndQuizId(99L, 10L)).thenReturn(Optional.empty());
+
+        FieldErrorsException e = assertThrows(FieldErrorsException.class,
+                () -> service.update(10L, 99L, new QuestionRequest("P?", ANSWERS, 0), ORGANIZER));
+
+        assertFailure(e, HttpStatus.NOT_FOUND, "form", QuestionService.QUESTION_NOT_FOUND);
+    }
+
+    @Test
+    void editRejectsDuplicateAnswers() {
+        Question q = existingQuestion(7L, 1, 0);
+
+        assertThrows(FieldErrorsException.class, () -> service.update(10L, 7L,
+                new QuestionRequest("P?", List.of("a", "a", "c", "d"), 0), ORGANIZER));
+
+        assertEquals("Pitanje 1", q.getText());
+    }
+
+    @Test
+    void deleteRemovesQuestionAndRenumbersTheOnesAfterIt() {
+        Question first = new Question(quiz, "1", 1, ANSWERS, 0);
+        Question deleted = existingQuestion(7L, 2, 0);
+        Question third = new Question(quiz, "3", 3, ANSWERS, 0);
+        Question fourth = new Question(quiz, "4", 4, ANSWERS, 0);
+        when(questions.findByQuizIdOrderByPositionAsc(10L)).thenReturn(List.of(first, third, fourth));
+
+        service.delete(10L, 7L, ORGANIZER);
+
+        verify(questions).delete(deleted);
+        assertEquals(List.of(1L, 2L, 3L), List.of(first.getPosition(), third.getPosition(), fourth.getPosition()));
+    }
+
+    @Test
+    void questionsOfCancelledQuizCannotBeEditedOrDeleted() {
+        existingQuestion(7L, 1, 0);
+        quiz.cancel();
+
+        FieldErrorsException edit = assertThrows(FieldErrorsException.class,
+                () -> service.update(10L, 7L, new QuestionRequest("P?", ANSWERS, 0), ORGANIZER));
+        FieldErrorsException delete = assertThrows(FieldErrorsException.class,
+                () -> service.delete(10L, 7L, ORGANIZER));
+
+        assertFailure(edit, HttpStatus.CONFLICT, "form", QuestionService.NOT_EDITABLE);
+        assertFailure(delete, HttpStatus.CONFLICT, "form", QuestionService.NOT_EDITABLE);
+        verify(questions, never()).delete(any());
+    }
+
+    @Test
+    void organizerCannotDeleteQuestionFromSomeoneElsesQuiz() {
+        existingQuestion(7L, 1, 0);
+
+        FieldErrorsException e = assertThrows(FieldErrorsException.class, () -> service.delete(10L, 7L, OTHER));
+
+        assertFailure(e, HttpStatus.FORBIDDEN, "form", QuestionService.NOT_YOURS);
+        verify(questions, never()).delete(any());
+    }
+
+    @Test
+    void organizerCannotSeeQuestionsOfSomeoneElsesQuiz() {
+        FieldErrorsException e = assertThrows(FieldErrorsException.class, () -> service.list(10L, OTHER));
+
+        assertFailure(e, HttpStatus.FORBIDDEN, "form", QuestionService.NOT_YOURS);
+        verify(questions, never()).findByQuizIdOrderByPositionAsc(any());
+    }
+}

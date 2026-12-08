@@ -1,0 +1,23 @@
+package com.example.app.quiz;
+
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface QuestionRepository extends JpaRepository<Question, Long> {
+
+    /** Pitanja kviza redom, zajedno s ponuđenim odgovorima. */
+    @EntityGraph(attributePaths = "options")
+    List<Question> findByQuizIdOrderByPositionAsc(Long quizId);
+
+    /** Pitanje samo ako pripada zadanom kvizu. */
+    Optional<Question> findByIdAndQuizId(Long id, Long quizId);
+
+    /** Najveći redni broj pitanja u kvizu, ili 0 ako kviz još nema pitanja. */
+    @Query("select coalesce(max(q.position), 0) from Question q where q.quiz.id = :quizId")
+    long maxPosition(@Param("quizId") Long quizId);
+}
