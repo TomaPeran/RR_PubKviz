@@ -1,4 +1,5 @@
-import ItemsPage from './pages/ItemsPage.jsx'
+import HomePage from './pages/HomePage.jsx'
+import UserPage from './pages/UserPage.jsx'
 import OrganizerPage from './pages/OrganizerPage.jsx'
 import CreateQuizPage from './pages/CreateQuizPage.jsx'
 import QuizQuestionsPage from './pages/QuizQuestionsPage.jsx'
@@ -16,7 +17,8 @@ import AdminPage from './pages/AdminPage.jsx'
  * Uloge su nazivi iz tablice role: 'Administrator', 'Organizer', 'Participant'.
  */
 export const ROUTES = [
-  { path: '/', element: <ItemsPage /> },
+  { path: '/', element: <HomePage />, roles: [] },
+  { path: '/user', element: <UserPage />, roles: [] },
   { path: '/organizer', element: <OrganizerPage />, roles: ['Organizer'] },
   { path: '/organizer/quizzes/new', element: <CreateQuizPage />, roles: ['Organizer'] },
   { path: '/organizer/quizzes/edit', element: <EditQuizPage />, roles: ['Organizer'] },
