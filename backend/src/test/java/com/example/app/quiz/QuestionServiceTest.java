@@ -189,6 +189,19 @@ class QuestionServiceTest {
     }
 
     @Test
+    void editAddsAnswersMissingFromQuestionsStoredBeforeV4() {
+        Question q = existingQuestion(7L, 1, 0);
+        q.getOptions().clear();
+
+        QuestionResponse response = service.update(10L, 7L, new QuestionRequest("P?", ANSWERS, 1), ORGANIZER);
+
+        assertEquals(ANSWERS, response.answers());
+        assertEquals(1, response.correctAnswer());
+        assertEquals(List.of((short) 1, (short) 2, (short) 3, (short) 4),
+                q.getOptions().stream().map(AnswerOption::getPosition).toList());
+    }
+
+    @Test
     void editingUnknownQuestionIsNotFound() {
         when(questions.findByIdAndQuizId(99L, 10L)).thenReturn(Optional.empty());
 

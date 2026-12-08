@@ -43,11 +43,16 @@ public class Question {
         }
     }
 
-    /** Postojećim odgovorima mijenja tekst redom; točan je onaj s indeksom {@code correctIndex}. */
+    /**
+     * Mijenja tekst odgovora redom; točan je onaj s indeksom {@code correctIndex}. Odgovori koji nedostaju
+     * se dodaju (pitanja upisana prije migracije V4 nemaju redaka u answer_option).
+     */
     void edit(String text, List<String> answers, int correctIndex) {
         this.text = text;
-        for (int i = 0; i < options.size(); i++) {
-            options.get(i).edit(answers.get(i), i == correctIndex);
+        for (int i = 0; i < answers.size(); i++) {
+            boolean correct = i == correctIndex;
+            if (i < options.size()) options.get(i).edit(answers.get(i), correct);
+            else options.add(new AnswerOption(this, answers.get(i), (short) (i + 1), correct));
         }
     }
 
