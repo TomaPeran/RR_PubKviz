@@ -15,7 +15,7 @@ docker-compose.yml
 docker compose up --build
 ```
 - Frontend: http://localhost:3000
-- API: http://localhost:8080/api/items
+- API: http://localhost:8080/api/auth/me
 - Health: http://localhost:8080/actuator/health
 
 ### Podman
@@ -47,6 +47,7 @@ Shema je opisana u [docs/ER_dijagram.md](docs/ER_dijagram.md). Tablice se ne kre
 | `V2__create_schema.sql` | sve tablice prema ER dijagramu + uloge (Administrator, Organizer, Participant) |
 | `V3__test_data.sql` | testni korisnici (vidi ispod) |
 | `V4__question_answers.sql` | ponuđeni odgovori na pitanja (`answer_option`) i oznaka točnog odgovora |
+| `V5__drop_item.sql` | briše primjer tablice `item` iz V1 |
 
 Postojeće migracije se **ne mijenjaju** nakon što su spojene u `master` – svaka promjena sheme ide u novu datoteku (`V5__...sql`, `V6__...sql`…), inače Flyway javlja grešku zbog promijenjenog checksuma.
 
