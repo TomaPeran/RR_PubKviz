@@ -78,17 +78,16 @@ export default function OrganizerPage() {
                 {formatQuizDate(q.startsAt)} · {q.location} · do {q.maxTeams} timova
               </div>
               {q.description && <p className="quiz-card__desc">{q.description}</p>}
-              {q.status === 'open' && (
-                <div className="quiz-card__actions">
-                  <button
-                    type="button"
-                    className="btn btn--small btn--outline-danger"
-                    onClick={() => openCancel(q)}
-                  >
+              <div className="quiz-card__actions">
+                <Link to={`/organizer/quizzes/questions?quiz=${q.id}`} className="btn btn--small btn--ghost">
+                  Pitanja
+                </Link>
+                {q.status === 'open' && (
+                  <button type="button" className="btn btn--small btn--outline-danger" onClick={() => openCancel(q)}>
                     Otkaži kviz
                   </button>
-                </div>
-              )}
+                )}
+              </div>
             </li>
           ))}
         </ul>

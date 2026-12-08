@@ -51,7 +51,34 @@ button:disabled { opacity: .6; cursor: default; }
 
 /* Otkazivanje kviza */
 .quiz-card--cancelled .quiz-card__top strong { color: #888; text-decoration: line-through; }
-.quiz-card__actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+.quiz-card__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+
+/* Pitanja kviza */
+.question-list { padding-left: 1.4rem; margin: 1rem 0 1.5rem; display: flex; flex-direction: column; gap: 10px; }
+.question-card { padding: 4px 0 8px; border-bottom: 1px solid #eee; scroll-margin-top: 1rem; }
+.question-card:target { background: #fff6ea; }
+.question-card--editing { background: #fff6ea; }
+.questions__title { font-size: 18px; margin: 2rem 0 .75rem; }
+.questions__search { display: flex; flex-direction: column; gap: 6px; max-width: 520px; }
+.question-index { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.question-index a {
+  min-width: 2rem; padding: 4px 8px; border: 1px solid #e4ddd1; border-radius: 6px;
+  text-align: center; font-size: 13px; color: #1c1410; text-decoration: none;
+}
+.question-index a:hover { background: #f6f2ea; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+.question-card__answers { list-style: none; padding: 0; margin: 6px 0 0; font-size: .9rem; color: #555; }
+.question-card__answer--correct { color: #2e6b32; font-weight: 600; }
+.question-form { margin: 1rem 0 1.5rem; }
+.question-form h2 { margin: 0; font-size: 18px; }
+.field__control textarea[aria-invalid="true"] { border-color: #c62828; background: #fffafa; }
+.answers { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.answers legend { padding: 0; margin-bottom: 6px; }
+.answer-row { display: grid; grid-template-columns: 1.5rem 1fr auto; align-items: center; gap: 4px 10px; }
+.answer-row__letter { font-weight: 700; text-align: center; }
+.answer-row__correct { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+.answer-row__correct input { width: 18px; height: 18px; margin: 0; padding: 0; }
+.answer-row__error { grid-column: 2 / -1; }
 
 .btn.btn--danger { background: #c62828; }
 .btn.btn--danger:hover:not(:disabled) { background: #a71f1f; }
