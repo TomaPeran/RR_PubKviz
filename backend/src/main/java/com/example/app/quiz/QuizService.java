@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 public class QuizService {
@@ -18,6 +19,8 @@ public class QuizService {
     static final String NOT_YOURS = "Možeš otkazati samo svoje kvizove";
     static final String ALREADY_CANCELLED = "Kviz je već otkazan";
     static final String NOT_CANCELLABLE = "Kviz se više ne može otkazati";
+    static final String NOT_YOURS_EDIT = "Možeš uređivati samo svoje kvizove";
+    static final String NOT_EDITABLE = "Kviz se više ne može uređivati jer je završen, otkazan ili je već počeo";
 
     private final QuizRepository quizzes;
     private final UserRepository users;
@@ -30,18 +33,49 @@ public class QuizService {
     /** Sprema novi kviz povezan s prijavljenim organizatorom, sa statusom "Otvoren za prijave". */
     @Transactional
     public QuizResponse create(CreateQuizRequest request, CurrentUser organizer) {
-        String description = request.description() == null || request.description().isBlank()
-                ? null
-                : request.description().trim();
-
         Quiz quiz = new Quiz(
                 users.getReferenceById(organizer.id()),
                 request.name().trim(),
-                description,
+                description(request),
                 request.startsAt(),
                 request.location().trim(),
                 request.maxTeams());
         return QuizResponse.from(quizzes.save(quiz));
+    }
+
+    /** Kviz za formu za uređivanje; vidi ga samo organizator koji ga je kreirao. */
+    @Transactional(readOnly = true)
+    public QuizResponse get(Long quizId, CurrentUser organizer) {
+        return QuizResponse.from(ownedQuiz(quizzes.findById(quizId), organizer, NOT_YOURS_EDIT));
+    }
+
+    /**
+     * Mijenja podatke kviza. Smije samo organizator koji ga je kreirao, i samo dok je kviz otvoren
+     * za prijave i nije počeo (dakle ne završen ni otkazan); inače 404 / 403 / 409.
+     */
+    @Transactional
+    public QuizResponse update(Long quizId, CreateQuizRequest request, CurrentUser organizer) {
+        Quiz quiz = ownedQuiz(quizzes.findByIdForUpdate(quizId), organizer, NOT_YOURS_EDIT);
+        if (!quiz.isChangeable()) {
+            throw error(HttpStatus.CONFLICT, NOT_EDITABLE);
+        }
+        quiz.update(request.name().trim(), description(request), request.startsAt(),
+                request.location().trim(), request.maxTeams());
+        return QuizResponse.from(quiz);
+    }
+
+    private static String description(CreateQuizRequest request) {
+        return request.description() == null || request.description().isBlank()
+                ? null
+                : request.description().trim();
+    }
+
+    private static Quiz ownedQuiz(Optional<Quiz> found, CurrentUser organizer, String notYours) {
+        Quiz quiz = found.orElseThrow(() -> error(HttpStatus.NOT_FOUND, NOT_FOUND));
+        if (!quiz.getOrganizer().getId().equals(organizer.id())) {
+            throw error(HttpStatus.FORBIDDEN, notYours);
+        }
+        return quiz;
     }
 
     /** Kvizovi koje je kreirao ovaj organizator. */
@@ -58,17 +92,12 @@ public class QuizService {
      */
     @Transactional
     public QuizResponse cancel(Long quizId, CurrentUser organizer) {
-        Quiz quiz = quizzes.findById(quizId)
-                .orElseThrow(() -> error(HttpStatus.NOT_FOUND, NOT_FOUND));
-        if (!quiz.getOrganizer().getId().equals(organizer.id())) {
-            throw error(HttpStatus.FORBIDDEN, NOT_YOURS);
-        }
+        // Zaključano do kraja transakcije, da istovremena izmjena kviza ne prepiše status "cancelled".
+        Quiz quiz = ownedQuiz(quizzes.findByIdForUpdate(quizId), organizer, NOT_YOURS);
         if (Quiz.CANCELLED.equals(quiz.getStatus())) {
             throw error(HttpStatus.CONFLICT, ALREADY_CANCELLED);
         }
-        // Kviz kojem je vrijeme početka prošlo više se ne može otkazati, čak i ako ga zakazani posao
-        // (finishStartedQuizzes) još nije označio kao završenog.
-        if (!Quiz.OPEN.equals(quiz.getStatus()) || !quiz.getStartsAt().isAfter(OffsetDateTime.now())) {
+        if (!quiz.isChangeable()) {
             throw error(HttpStatus.CONFLICT, NOT_CANCELLABLE);
         }
         quiz.cancel(); // sprema se pri kraju transakcije

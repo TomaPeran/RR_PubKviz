@@ -6,7 +6,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.OffsetDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -81,7 +80,7 @@ public class QuestionService {
     /** Kviz zaključan do kraja transakcije; mora pripadati organizatoru i biti otvoren za prijave (inače 404 / 403 / 409). */
     private Quiz editableQuiz(Long quizId, CurrentUser organizer) {
         Quiz quiz = ownedQuiz(quizzes.findByIdForUpdate(quizId), organizer);
-        if (!Quiz.OPEN.equals(quiz.getStatus()) || !quiz.getStartsAt().isAfter(OffsetDateTime.now())) {
+        if (!quiz.isChangeable()) {
             throw error(HttpStatus.CONFLICT, "form", NOT_EDITABLE);
         }
         return quiz;

@@ -9,6 +9,12 @@ const STATUS_LABELS = {
 
 export const quizStatusLabel = (status) => STATUS_LABELS[status] ?? status
 
+/**
+ * Smiju li se kviz i njegova pitanja još mijenjati. Isto pravilo kao Quiz.isChangeable na backendu:
+ * samo otvoren kviz koji još nije počeo (zakazani posao mu status mijenja tek do minutu nakon početka).
+ */
+export const isQuizEditable = (quiz) => quiz.status === 'open' && new Date(quiz.startsAt) > new Date()
+
 /** Npr. "čet, 18. 12. 2026. u 20:00" u lokalnom vremenu preglednika. */
 export function formatQuizDate(iso) {
   const d = new Date(iso)

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getQuizQuestions, deleteQuestion, ApiError } from '../api.js'
 import { Link, useLocation } from '../router.jsx'
-import { quizStatusLabel, formatQuizDate } from '../quiz.js'
+import { quizStatusLabel, formatQuizDate, isQuizEditable } from '../quiz.js'
 import QuestionForm, { LETTERS } from '../components/QuestionForm.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 
@@ -53,8 +53,7 @@ export default function QuizQuestionsPage() {
   if (!data) return <p className="panel__note">Učitavam…</p>
 
   const { quiz, questions } = data
-  // Isto pravilo kao QuestionService.editableQuiz: zakazani posao kvizu mijenja status tek do minutu nakon početka.
-  const editable = quiz.status === 'open' && new Date(quiz.startsAt) > new Date()
+  const editable = isQuizEditable(quiz)
 
   function onSaved(saved) {
     const wasEdit = editing !== null

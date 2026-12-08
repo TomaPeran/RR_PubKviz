@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { getMyQuizzes, cancelQuiz, ApiError } from '../api.js'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { Link, useLocation } from '../router.jsx'
-import { quizStatusLabel, formatQuizDate } from '../quiz.js'
+import { quizStatusLabel, formatQuizDate, isQuizEditable } from '../quiz.js'
 
 // Stranica samo za Organizatora: popis njegovih kvizova i kreiranje novog.
 export default function OrganizerPage() {
   const { search } = useLocation()
-  const justCreated = new URLSearchParams(search).get('created') === '1'
+  const params = new URLSearchParams(search)
+  const justCreated = params.get('created') === '1'
+  const justUpdated = params.get('updated') === '1'
   const [quizzes, setQuizzes] = useState(null)
   const [error, setError] = useState(null)
 
@@ -58,7 +60,10 @@ export default function OrganizerPage() {
       {notice ? (
         <p className="auth__success">{notice}</p>
       ) : (
-        justCreated && <p className="auth__success">Kviz je kreiran i otvoren za prijave.</p>
+        <>
+          {justCreated && <p className="auth__success">Kviz je kreiran i otvoren za prijave.</p>}
+          {justUpdated && <p className="auth__success">Izmjene kviza su spremljene.</p>}
+        </>
       )}
       {error && <p className="panel__error">Kvizovi nisu dostupni ({error}).</p>}
 
@@ -79,10 +84,15 @@ export default function OrganizerPage() {
               </div>
               {q.description && <p className="quiz-card__desc">{q.description}</p>}
               <div className="quiz-card__actions">
+                {isQuizEditable(q) && (
+                  <Link to={`/organizer/quizzes/edit?quiz=${q.id}`} className="btn btn--small btn--ghost">
+                    Uredi
+                  </Link>
+                )}
                 <Link to={`/organizer/quizzes/questions?quiz=${q.id}`} className="btn btn--small btn--ghost">
                   Pitanja
                 </Link>
-                {q.status === 'open' && (
+                {isQuizEditable(q) && (
                   <button type="button" className="btn btn--small btn--outline-danger" onClick={() => openCancel(q)}>
                     Otkaži kviz
                   </button>

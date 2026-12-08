@@ -23,7 +23,9 @@ import java.util.Optional;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /** Tko smije kreirati kviz i kako izgledaju greške validacije. */
@@ -105,6 +107,54 @@ class QuizControllerTest {
                 .andExpect(jsonPath("$.errors.location").value("Lokacija je obavezna"))
                 .andExpect(jsonPath("$.errors.maxTeams").exists());
         verifyNoInteractions(quizService);
+    }
+
+    // ---- uređivanje kviza ----
+
+    @Test
+    void organizerCanEditQuiz() throws Exception {
+        when(quizService.update(eq(10L), any(), any())).thenReturn(new QuizResponse(
+                10L, "Novi", null, OffsetDateTime.now().plusDays(7), "Pub", 8L, Quiz.OPEN, 2L, OffsetDateTime.now()));
+
+        mvc.perform(put("/api/quizzes/10").session(sessionFor(2)).contentType(MediaType.APPLICATION_JSON).content(validBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Novi"));
+        verify(quizService).update(eq(10L), any(), eq(ORGANIZER));
+    }
+
+    @Test
+    void editRequiresLoginAndOrganizerRole() throws Exception {
+        mvc.perform(put("/api/quizzes/10").contentType(MediaType.APPLICATION_JSON).content(validBody))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/quizzes/10").session(sessionFor(3)).contentType(MediaType.APPLICATION_JSON).content(validBody))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/quizzes/10").session(sessionFor(1)))
+                .andExpect(status().isForbidden());
+        verify(quizService, never()).update(any(), any(), any());
+        verify(quizService, never()).get(any(), any());
+    }
+
+    @Test
+    void editValidatesFieldsLikeCreate() throws Exception {
+        String body = """
+                {"name":"","startsAt":"%s","location":"Pub","maxTeams":8}
+                """.formatted(OffsetDateTime.now().minusDays(1));
+
+        mvc.perform(put("/api/quizzes/10").session(sessionFor(2)).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.name").value("Naziv je obavezan"))
+                .andExpect(jsonPath("$.errors.startsAt").exists());
+        verify(quizService, never()).update(any(), any(), any());
+    }
+
+    @Test
+    void editOfFinishedQuizIsReportedAsFormError() throws Exception {
+        when(quizService.update(eq(11L), any(), any())).thenThrow(new FieldErrorsException(
+                HttpStatus.CONFLICT, Map.of("form", QuizService.NOT_EDITABLE)));
+
+        mvc.perform(put("/api/quizzes/11").session(sessionFor(2)).contentType(MediaType.APPLICATION_JSON).content(validBody))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errors.form").value(QuizService.NOT_EDITABLE));
     }
 
     // ---- otkazivanje kviza ----
