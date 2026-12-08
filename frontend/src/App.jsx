@@ -4,8 +4,8 @@ import { AuthProvider, useAuth, roleLabel } from './auth.jsx'
 import { findRoute, canAccess, menuFor, safeNext } from './routes.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
-import UserPage from './pages/UserPage.jsx'
 import StatusPage from './pages/StatusPage.jsx'
+import Brand from './components/Brand.jsx'
 
 export default function App() {
   return (
@@ -37,7 +37,9 @@ function Routes() {
     if (user && onAuthPage) {
       navigate(safeNext(new URLSearchParams(search).get('next')), { replace: true })
     } else if (mustLogIn) {
-      navigate(`/login?next=${encodeURIComponent(pathname + search)}`, { replace: true })
+      // S početne stranice na čisti /login; nakon prijave ionako se vraća na "/".
+      const next = pathname === '/' ? '' : `?next=${encodeURIComponent(pathname + search)}`
+      navigate(`/login${next}`, { replace: true })
     }
   }, [loading, user, onAuthPage, mustLogIn, pathname, search])
 
@@ -47,7 +49,6 @@ function Routes() {
   // Registracija i prijava zauzimaju cijeli ekran (bez navigacije i bez uskog stupca).
   if (!user && pathname === '/register') return <RegisterPage />
   if (!user && pathname === '/login') return <LoginPage search={search} />
-  if (user && pathname === '/user') return <UserPage />
 
   let page
   if (!route) page = <StatusPage code={404} />
@@ -55,30 +56,36 @@ function Routes() {
   else page = route.element
 
   return (
-    <div className="page">
-      <nav className="nav">
-        
-        {menuFor(user).map((item) => (
-          <Link key={item.to} to={item.to} className={item.to === pathname ? 'active' : undefined}>
-            {item.label}
-          </Link>
-        ))}
-        {user ? (
-          <>Prijavljen kao <Link to="/user"><strong>{user.name}</strong></Link> {"("} {roleLabel(user.role)} {")"}
-          <span className="nav__user">
-            <a href="/login" onClick={(e) => {
-            e.preventDefault()
-            log_out()
-          }}>Logout </a>
-          </span></>
-        ) : (
-          <span className="nav__user">
-            <Link to="/register">Registracija</Link> {" · "}
-            <Link to="/login">Prijava</Link>
-          </span>
-        )}
-      </nav>
-      <main>{page}</main>
+    <div className="app">
+      <header className="topbar">
+        <div className="topbar__inner">
+          <Link to="/" className="topbar__brand"><Brand /></Link>
+          <nav className="topbar__nav" aria-label="Glavna navigacija">
+            {menuFor(user).map((item) => (
+              <Link key={item.to} to={item.to} aria-current={item.to === pathname ? 'page' : undefined}>
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="topbar__user">
+            {user ? (
+              <>
+                <Link to="/user" className="topbar__profile" aria-current={pathname === '/user' ? 'page' : undefined}>
+                  <strong>{user.name}</strong>
+                  <span className="topbar__role">{roleLabel(user.role)}</span>
+                </Link>
+                <button type="button" className="topbar__logout" onClick={log_out}>Odjava</button>
+              </>
+            ) : (
+              <>
+                <Link to="/login">Prijava</Link>
+                <Link to="/register" className="btn btn--small">Registracija</Link>
+              </>
+            )}
+          </div>
+        </div>
+      </header>
+      <main className="page">{page}</main>
     </div>
   )
 }

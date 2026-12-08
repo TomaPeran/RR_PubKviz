@@ -1,9 +1,10 @@
-
 import { useEffect, useState } from 'react'
-import { useAuth } from '../auth.jsx'
-import { navigate, Link } from '../router.jsx'
-import { logout, updateProfile, changePassword } from '../api.js'
-import '../index.css'
+import { useAuth, roleLabel } from '../auth.jsx'
+import { updateProfile, changePassword } from '../api.js'
+import Field from '../components/Field.jsx'
+
+/** Npr. "Ana Horvat" → "AH". */
+const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('')
 
 export default function UserPage() {
   const { user, loading, setUser } = useAuth()
@@ -102,115 +103,60 @@ export default function UserPage() {
     }
   }
 
-  const handleLogout = async () => {
-    try {
-      await logout()
-      setUser(null)
-      navigate('/login')
-    } catch (error) {
-      console.error(error)
-    }
-  }
-
   if (loading) return <p>Učitavanje...</p>
   if (!user) return null
 
   return (
-    <div className="page">
-      <nav className="nav">
-        <Link to="/">Početna</Link>
-        <span className="nav__user">
-          <a href="/login" onClick={(e) => {
-            e.preventDefault()
-            handleLogout()
-          }}>
-            Logout
-          </a>
-        </span>
-      </nav>
+    <section className="profile">
+      <div className="profile__head">
+        <span className="profile__avatar" aria-hidden="true">{initials(user.name)}</span>
+        <div>
+          <h1>Moj profil</h1>
+          <p className="profile__sub">{user.email} · <span className="topbar__role">{roleLabel(user.role)}</span></p>
+        </div>
+      </div>
 
-      <h1>Uređivanje korisničkog profila</h1>
+      <form className="profile__card" onSubmit={saveProfile} aria-labelledby="profile-data">
+        <h2 id="profile-data">Osobni podaci</h2>
+        <div role="status">{profileMessage && <p className="auth__success">{profileMessage}</p>}</div>
+        {profileError && <p className="auth__error" role="alert">{profileError}</p>}
 
-      <h2>Osobni podaci</h2>
+        <Field name="name" label="Ime i prezime" autoComplete="name" required
+               value={profile.name} onChange={handleProfileChange} />
+        <div className="field-grid">
+          <Field name="username" label="Korisničko ime" autoComplete="username" required
+                 autoCapitalize="none" spellCheck={false}
+                 value={profile.username} onChange={handleProfileChange} />
+          <Field name="email" label="E-mail" type="email" autoComplete="email" required
+                 value={profile.email} onChange={handleProfileChange} />
+        </div>
 
-
-      <form className="auth__form" onSubmit={saveProfile}>
-        <label>Ime i prezime </label>
-        <input
-          name="name"
-          value={profile.name}
-          onChange={handleProfileChange}
-          required
-        />
-        <br></br>
-
-        <label>Korisničko ime </label>
-        <input
-          name="username"
-          value={profile.username}
-          onChange={handleProfileChange}
-          required
-        />
-        <br></br>
-
-        <label>E-mail </label>
-        <input
-          type="email"
-          name="email"
-          value={profile.email}
-          onChange={handleProfileChange}
-          required
-        />
-        <br></br>
-
-        <button type="submit">Spremi podatke</button>
-
-        {profileMessage && <p>{profileMessage}</p>}
-        {profileError && <p className="error">{profileError}</p>}
+        <div className="quiz-form__actions">
+          <button type="submit" className="btn">Spremi podatke</button>
+        </div>
       </form>
 
-      <hr />
+      <form className="profile__card" onSubmit={savePassword} aria-labelledby="profile-password">
+        <h2 id="profile-password">Promjena lozinke</h2>
+        <div role="status">{passwordMessage && <p className="auth__success">{passwordMessage}</p>}</div>
+        {passwordError && <p className="auth__error" role="alert">{passwordError}</p>}
 
-      <h2>Promjena lozinke </h2>
+        <Field name="currentPassword" label="Trenutačna lozinka" type="password"
+               autoComplete="current-password" required
+               value={password.currentPassword} onChange={handlePasswordChange} />
+        <div className="field-grid">
+          <Field name="newPassword" label="Nova lozinka" type="password" autoComplete="new-password"
+                 minLength={8} required hint="Najmanje 8 znakova."
+                 value={password.newPassword} onChange={handlePasswordChange} />
+          <Field name="confirmPassword" label="Potvrdi novu lozinku" type="password" autoComplete="new-password"
+                 minLength={8} required
+                 value={password.confirmPassword} onChange={handlePasswordChange} />
+        </div>
 
-      <form className="auth__form" onSubmit={savePassword}>
-        <label>Trenutačna lozinka</label>
-        <input
-          type="password"
-          name="currentPassword"
-          value={password.currentPassword}
-          onChange={handlePasswordChange}
-          required
-        />
-        <br></br>
-
-        <label>Nova lozinka </label>
-        <input
-          type="password"
-          name="newPassword"
-          value={password.newPassword}
-          onChange={handlePasswordChange}
-          minLength={8}
-          required
-        />
-        <br></br>
-
-        <label>Potvrdi novu lozinku </label>
-        <input
-          type="password"
-          name="confirmPassword"
-          value={password.confirmPassword}
-          onChange={handlePasswordChange}
-          minLength={8}
-          required
-        />
-        <br></br>
-
-        <button type="submit">Promijeni lozinku</button>
-
-        {passwordMessage && <p>{passwordMessage}</p>}
-        {passwordError && <p className="error">{passwordError}</p>}
+        <div className="quiz-form__actions">
+          <button type="submit" className="btn">Promijeni lozinku</button>
+        </div>
       </form>
-    </div>
+    </section>
   )
 }
