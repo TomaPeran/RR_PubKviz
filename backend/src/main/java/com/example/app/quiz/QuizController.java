@@ -35,6 +35,21 @@ public class QuizController {
         return quizService.mine(AccessInterceptor.currentUser(http));
     }
 
+    /** Jedan kviz, za formu za uređivanje – samo organizator koji ga je kreirao. */
+    @GetMapping("/{id}")
+    @RequireRole(Role.ORGANIZER)
+    public QuizResponse get(@PathVariable Long id, HttpServletRequest http) {
+        return quizService.get(id, AccessInterceptor.currentUser(http));
+    }
+
+    /** Uređivanje kviza – samo organizator koji ga je kreirao, i ne za završen ili otkazan kviz. */
+    @PutMapping("/{id}")
+    @RequireRole(Role.ORGANIZER)
+    public QuizResponse update(@PathVariable Long id, @Valid @RequestBody CreateQuizRequest request,
+                               HttpServletRequest http) {
+        return quizService.update(id, request, AccessInterceptor.currentUser(http));
+    }
+
     /** Otkazivanje kviza – samo organizator koji ga je kreirao, dok je kviz otvoren za prijave. */
     @PostMapping("/{id}/cancel")
     @RequireRole(Role.ORGANIZER)

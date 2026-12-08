@@ -65,6 +65,24 @@ public class Quiz {
     public String getStatus() { return status; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
 
+    /**
+     * Smiju li se kviz i njegova pitanja još mijenjati: samo dok je otvoren za prijave i nije počeo.
+     * Kviz kojem je vrijeme početka prošlo ne smije se mijenjati, čak i ako ga zakazani posao
+     * (QuizService.finishStartedQuizzes) još nije označio kao završenog.
+     */
+    public boolean isChangeable() {
+        return OPEN.equals(status) && startsAt.isAfter(OffsetDateTime.now());
+    }
+
+    /** Mijenja podatke kviza. Pravila tko i kada smije uređivati su u QuizService. */
+    public void update(String name, String description, OffsetDateTime startsAt, String location, long maxTeams) {
+        this.name = name;
+        this.description = description;
+        this.startsAt = startsAt;
+        this.location = location;
+        this.maxTeams = maxTeams;
+    }
+
     /** Otkazuje kviz (status "cancelled"). Pravila tko i kada smije otkazati su u QuizService. */
     public void cancel() { this.status = CANCELLED; }
 }
