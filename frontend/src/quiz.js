@@ -15,6 +15,9 @@ export const quizStatusLabel = (status) => STATUS_LABELS[status] ?? status
  */
 export const isQuizEditable = (quiz) => quiz.status === 'open' && new Date(quiz.startsAt) > new Date()
 
+/** Npr. "7 od 10 mjesta slobodno" (polja freeSpots i maxTeams s backenda). */
+export const freeSpotsLabel = (quiz) => `${quiz.freeSpots} od ${quiz.maxTeams} mjesta slobodno`
+
 /** Npr. "čet, 18. 12. 2026. u 20:00" u lokalnom vremenu preglednika. */
 export function formatQuizDate(iso) {
   const d = new Date(iso)
