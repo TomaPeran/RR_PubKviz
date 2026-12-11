@@ -109,7 +109,7 @@ erDiagram
 | category | id | – | name jedinstven |
 | question | id | quiz_id → quiz, category_id → category | position određuje redoslijed prikaza (T-25); kategorija nije obavezna (V4) |
 | answer_option | id | question_id → question | četiri ponuđena odgovora po pitanju; UNIQUE (question_id, position); najviše jedan `correct = true` po pitanju (V4) |
-| team | id | leader_id → users | name jedinstven (T-20); voditelj se upisuje i u team_member |
+| team | id | leader_id → users | name jedinstven (T-20), od V6 bez obzira na velika i mala slova (`lower(name)`); voditelj se upisuje i u team_member |
 | team_member | (team_id, user_id) | team_id → team, user_id → users | spojna tablica M:N korisnik–tim |
 | team_registration | id | team_id → team, quiz_id → quiz | UNIQUE (team_id, quiz_id) – tim se ne prijavljuje dvaput (T-21) |
 | score | id | registration_id → team_registration, question_id → question | UNIQUE (registration_id, question_id); points ≥ 0 (T-26) |

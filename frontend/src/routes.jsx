@@ -5,6 +5,7 @@ import CreateQuizPage from './pages/CreateQuizPage.jsx'
 import QuizQuestionsPage from './pages/QuizQuestionsPage.jsx'
 import EditQuizPage from './pages/EditQuizPage.jsx'
 import AdminPage from './pages/AdminPage.jsx'
+import TeamsPage from './pages/TeamsPage.jsx'
 
 /*
  * Popis stranica i tko ih smije otvoriti – jedno mjesto za kontrolu pristupa (T-08).
@@ -24,6 +25,7 @@ export const ROUTES = [
   { path: '/organizer/quizzes/edit', element: <EditQuizPage />, roles: ['Organizer'] },
   // Kviz se bira parametrom ?quiz=<id> jer router ne podržava parametre u putanji.
   { path: '/organizer/quizzes/questions', element: <QuizQuestionsPage />, roles: ['Organizer'] },
+  { path: '/teams', element: <TeamsPage />, roles: ['Participant'] },
   { path: '/admin', element: <AdminPage />, roles: ['Administrator'] },
 ]
 
@@ -31,6 +33,7 @@ export const ROUTES = [
 export const MENU = [
   { to: '/', label: 'Početna' },
   { to: '/organizer', label: 'Moji kvizovi' },
+  { to: '/teams', label: 'Moji timovi' },
   { to: '/admin', label: 'Administracija' },
 ]
 

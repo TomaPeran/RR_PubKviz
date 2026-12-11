@@ -65,6 +65,17 @@ export const updateQuiz = (id, data) =>
   request(`/quizzes/${id}`, { method: 'PUT', body: JSON.stringify(data) })
 export const cancelQuiz = (id) => request(`/quizzes/${id}/cancel`, { method: 'POST' })
 
+/** Timovi (samo Sudionik). Odgovor je tim: { id, name, leaderId, members: [{ id, name, username }] }. */
+export const getMyTeams = () => request('/teams/mine')
+export const createTeam = (name) =>
+  request('/teams', { method: 'POST', body: JSON.stringify({ name }) })
+export const deleteTeam = (teamId) => request(`/teams/${teamId}`, { method: 'DELETE' })
+/** login = korisničko ime ili e-mail registriranog sudionika. */
+export const addTeamMember = (teamId, login) =>
+  request(`/teams/${teamId}/members`, { method: 'POST', body: JSON.stringify({ login }) })
+export const removeTeamMember = (teamId, userId) =>
+  request(`/teams/${teamId}/members/${userId}`, { method: 'DELETE' })
+
 /** Pitanja kviza: { quiz, questions }. */
 export const getQuizQuestions = (quizId) => request(`/quizzes/${quizId}/questions`)
 /** data = { text, answers: [4 teksta], correctAnswer: 0–3 } */
