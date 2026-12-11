@@ -1,0 +1,67 @@
+import { useEffect, useState } from 'react'
+import { getAvailableQuiz, ApiError } from '../api.js'
+import { Link, useLocation } from '../router.jsx'
+import { formatQuizDate, freeSpotsLabel, quizStatusLabel } from '../quiz.js'
+
+// Detalji kviza (T-19). Kviz se bira parametrom ?quiz=<id> jer router ne podržava parametre u putanji.
+export default function QuizDetailsPage() {
+  const { search } = useLocation()
+  const quizId = new URLSearchParams(search).get('quiz')
+  const [quiz, setQuiz] = useState(null)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    setQuiz(null)
+    setError(null)
+    if (!/^\d+$/.test(quizId ?? '')) {
+      setError('Kviz ne postoji')
+      return
+    }
+    getAvailableQuiz(quizId)
+      .then(setQuiz)
+      .catch((err) => setError(err instanceof ApiError && err.fieldErrors.form
+        ? err.fieldErrors.form
+        : 'Kviz trenutno nije dostupan.'))
+  }, [quizId])
+
+  if (error) {
+    return (
+      <section>
+        <h1>Kviz</h1>
+        <p className="panel__error">{error}</p>
+        <Link to="/quizzes" className="link">← Dostupni kvizovi</Link>
+      </section>
+    )
+  }
+  if (!quiz) return <p className="panel__note">Učitavam…</p>
+
+  const open = quiz.status === 'open'
+  return (
+    <section className="quiz-details">
+      <div className="page__head">
+        <h1>{quiz.name}</h1>
+        {!open
+          ? <span className={`badge badge--${quiz.status}`}>{quizStatusLabel(quiz.status)}</span>
+          : quiz.full && <span className="badge badge--full">Popunjeno</span>}
+      </div>
+
+      <dl className="quiz-details__facts">
+        <dt>Datum i vrijeme</dt><dd>{formatQuizDate(quiz.startsAt)}</dd>
+        <dt>Lokacija</dt><dd>{quiz.location}</dd>
+        <dt>Organizator</dt><dd>{quiz.organizerName}</dd>
+        <dt>Mjesta za timove</dt>
+        <dd>{quiz.full ? `Sva mjesta su popunjena (${quiz.maxTeams})` : freeSpotsLabel(quiz)}</dd>
+      </dl>
+
+      {quiz.description && <p className="quiz-details__desc">{quiz.description}</p>}
+
+      <p className="panel__note">
+        {open
+          ? 'Prijava tima na kviz bit će dostupna uskoro.'
+          : 'Na ovaj kviz više se ne mogu prijavljivati timovi.'}
+      </p>
+
+      <Link to="/quizzes" className="link">← Dostupni kvizovi</Link>
+    </section>
+  )
+}

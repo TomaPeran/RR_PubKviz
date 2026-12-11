@@ -127,6 +127,18 @@ button:disabled { opacity: .6; cursor: default; }
 .quiz-card--cancelled .quiz-card__top strong { color: #888; text-decoration: line-through; }
 .quiz-card__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
 
+/* Dostupni kvizovi (T-19) */
+.quiz-card--link { display: block; color: inherit; text-decoration: none; transition: border-color .15s, box-shadow .15s; }
+.quiz-card--link:hover { border-color: #ee7f0a; box-shadow: 0 4px 14px rgba(23, 16, 10, 0.08); }
+.quiz-card--link:focus-visible { outline: 2px solid #ee7f0a; outline-offset: 2px; }
+.badge--full { background: #fdecea; color: #a12a1f; }
+.quiz-details { display: flex; flex-direction: column; gap: 14px; }
+.quiz-details h1 { margin: 0; }
+.quiz-details__facts { display: grid; grid-template-columns: max-content 1fr; gap: 8px 20px; margin: 0; }
+.quiz-details__facts dt { color: #7d726a; font-size: 14px; }
+.quiz-details__facts dd { margin: 0; font-weight: 600; }
+.quiz-details__desc { margin: 0; padding: 12px 14px; background: #faf8f4; border-radius: 10px; white-space: pre-line; }
+
 /* Pitanja kviza */
 .question-list { padding-left: 1.4rem; margin: 1rem 0 1.5rem; display: flex; flex-direction: column; gap: 10px; }
 .question-card { padding: 4px 0 8px; border-bottom: 1px solid #eee; scroll-margin-top: 1rem; }
