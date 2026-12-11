@@ -1,4 +1,6 @@
 import HomePage from './pages/HomePage.jsx'
+import QuizzesPage from './pages/QuizzesPage.jsx'
+import QuizDetailsPage from './pages/QuizDetailsPage.jsx'
 import UserPage from './pages/UserPage.jsx'
 import OrganizerPage from './pages/OrganizerPage.jsx'
 import CreateQuizPage from './pages/CreateQuizPage.jsx'
@@ -20,6 +22,8 @@ import TeamsPage from './pages/TeamsPage.jsx'
 export const ROUTES = [
   { path: '/', element: <HomePage />, roles: [] },
   { path: '/user', element: <UserPage />, roles: [] },
+  { path: '/quizzes', element: <QuizzesPage />, roles: [] },
+  { path: '/quizzes/details', element: <QuizDetailsPage />, roles: [] },
   { path: '/organizer', element: <OrganizerPage />, roles: ['Organizer'] },
   { path: '/organizer/quizzes/new', element: <CreateQuizPage />, roles: ['Organizer'] },
   { path: '/organizer/quizzes/edit', element: <EditQuizPage />, roles: ['Organizer'] },
@@ -32,6 +36,7 @@ export const ROUTES = [
 /** Stavke izbornika; svaka se prikazuje samo korisniku koji smije otvoriti tu stranicu. */
 export const MENU = [
   { to: '/', label: 'Početna' },
+  { to: '/quizzes', label: 'Kvizovi' },
   { to: '/organizer', label: 'Moji kvizovi' },
   { to: '/teams', label: 'Moji timovi' },
   { to: '/admin', label: 'Administracija' },

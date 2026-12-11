@@ -65,6 +65,10 @@ export const updateQuiz = (id, data) =>
   request(`/quizzes/${id}`, { method: 'PUT', body: JSON.stringify(data) })
 export const cancelQuiz = (id) => request(`/quizzes/${id}/cancel`, { method: 'POST' })
 
+/** Dostupni kvizovi (svaki prijavljeni korisnik): nadolazeći, otvoreni, sa slobodnim mjestima. */
+export const getAvailableQuizzes = () => request('/quizzes/available')
+export const getAvailableQuiz = (id) => request(`/quizzes/available/${id}`)
+
 /** Timovi (samo Sudionik). Odgovor je tim: { id, name, leaderId, members: [{ id, name, username }] }. */
 export const getMyTeams = () => request('/teams/mine')
 export const createTeam = (name) =>
