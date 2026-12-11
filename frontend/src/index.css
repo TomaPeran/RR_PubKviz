@@ -68,6 +68,25 @@ button:disabled { opacity: .6; cursor: default; }
 }
 .profile__card h2 { margin: 0; font-size: 17px; }
 
+/* Timovi */
+.teams { display: flex; flex-direction: column; gap: 20px; }
+.teams h1 { margin: 0; }
+.team-inline { display: flex; align-items: flex-start; gap: 10px; }
+.team-inline .field { flex: 1; }
+.team-inline .btn { margin-top: 22px; }
+.team-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 14px; }
+.team-card {
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 16px 18px; border: 1px solid #e4ddd1; border-radius: 12px; background: #fff;
+}
+.team-card__name { margin: 0; font-size: 17px; }
+.team-card__members { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.team-card__members li {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 0; border-bottom: 1px solid #f0ebe3;
+}
+.team-card__username { color: #7d726a; font-size: 13px; }
+
 /* Uski stupac za obične stranice (sve osim prijave i registracije) */
 .page {
   max-width: 720px; margin: 2rem auto; padding: 24px 28px;
