@@ -106,8 +106,8 @@ erDiagram
 | users | id | role_id → role | email i username jedinstveni; lozinka samo kao hash (T-06); `active = false` blokira prijavu (T-33) |
 | role_request | id | user_id, processed_by_admin_id → users | US-27 / T-32 |
 | quiz | id | organizer_id → users | max_teams > 0; novi kviz ima status `open` (T-12) |
-| category | id | – | name jedinstven |
-| question | id | quiz_id → quiz, category_id → category | position određuje redoslijed prikaza (T-25); kategorija nije obavezna (V4) |
+| category | id | – | name jedinstven, od V7 bez obzira na velika i mala slova (`lower(name)`); zajedničke svim organizatorima (T-16) |
+| question | id | quiz_id → quiz, category_id → category | position određuje redoslijed prikaza (T-25); kategorija je od V7 obavezna (u V4 je bila neobavezna) |
 | answer_option | id | question_id → question | četiri ponuđena odgovora po pitanju; UNIQUE (question_id, position); najviše jedan `correct = true` po pitanju (V4) |
 | team | id | leader_id → users | name jedinstven (T-20), od V6 bez obzira na velika i mala slova (`lower(name)`); voditelj se upisuje i u team_member |
 | team_member | (team_id, user_id) | team_id → team, user_id → users | spojna tablica M:N korisnik–tim |

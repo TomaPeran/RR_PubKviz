@@ -203,3 +203,22 @@ button:disabled { opacity: .6; cursor: default; }
 }
 @keyframes modal-timer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .modal__timer span { animation: none; transform: scaleX(1); } }
+
+/* Kategorije pitanja (T-16) */
+.page__head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.categories { display: flex; flex-direction: column; gap: 16px; }
+.categories h1 { margin: 0; }
+.category-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; }
+.category-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 0; border-bottom: 1px solid #f0ebe3;
+}
+.category-row__count { color: #7d726a; font-size: 13px; }
+.category-row__actions { display: flex; gap: 8px; }
+.category-row__rename { flex: 1; }
+.field__control select {
+  width: 100%; height: 44px; padding: 0 10px; border: 1px solid #e4ddd1; border-radius: 8px;
+  background: #fff; font: inherit; font-size: 14px;
+}
+.field__control select[aria-invalid="true"] { border-color: #c62828; background: #fffafa; }
+.badge--category { background: #eef0fb; color: #3c3489; font-weight: 600; vertical-align: middle; }

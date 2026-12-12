@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getQuizQuestions, deleteQuestion, ApiError } from '../api.js'
+import { getQuizQuestions, getCategories, deleteQuestion, ApiError } from '../api.js'
 import { Link, useLocation } from '../router.jsx'
 import { quizStatusLabel, formatQuizDate, isQuizEditable } from '../quiz.js'
 import QuestionForm, { LETTERS } from '../components/QuestionForm.jsx'
@@ -8,12 +8,15 @@ import ConfirmDialog from '../components/ConfirmDialog.jsx'
 const formError = (err, fallback) =>
   err instanceof ApiError && err.fieldErrors.form ? err.fieldErrors.form : fallback
 
-/** Pitanja čiji tekst ili neki od odgovora sadrži upit (bez obzira na velika i mala slova). */
-function matching(questions, query) {
+/**
+ * Pitanja iz odabrane kategorije (prazno = sve) čiji tekst ili neki od odgovora sadrži upit
+ * (bez obzira na velika i mala slova).
+ */
+function matching(questions, query, categoryId) {
   const q = query.trim().toLocaleLowerCase('hr')
-  if (!q) return questions
   return questions.filter((question) =>
-    [question.text, ...question.answers].some((t) => t.toLocaleLowerCase('hr').includes(q)))
+    (!categoryId || String(question.categoryId) === categoryId) &&
+    (!q || [question.text, ...question.answers].some((t) => t.toLocaleLowerCase('hr').includes(q))))
 }
 
 // Stranica samo za Organizatora: forma za pitanje na vrhu, ispod pretraga, kazalo i popis pitanja.
@@ -21,6 +24,7 @@ export default function QuizQuestionsPage() {
   const { search } = useLocation()
   const quizId = new URLSearchParams(search).get('quiz')
   const [data, setData] = useState(null)
+  const [categories, setCategories] = useState([])
   const [loadError, setLoadError] = useState(null)
   const [editing, setEditing] = useState(null)
   const [notice, setNotice] = useState(null)
@@ -36,8 +40,8 @@ export default function QuizQuestionsPage() {
       setLoadError('Kviz ne postoji')
       return
     }
-    getQuizQuestions(quizId)
-      .then(setData)
+    Promise.all([getQuizQuestions(quizId), getCategories()])
+      .then(([questionsData, categoryList]) => { setData(questionsData); setCategories(categoryList) })
       .catch((err) => setLoadError(formError(err, 'Pitanja trenutno nisu dostupna.')))
   }, [quizId])
 
@@ -110,8 +114,13 @@ export default function QuizQuestionsPage() {
       <div role="status">{notice && <p className="auth__success">{notice}</p>}</div>
 
       {editable ? (
-        <QuestionForm key={editing?.id ?? 'new'} quizId={quiz.id} editing={editing}
-                      onSaved={onSaved} onCancelEdit={() => setEditing(null)} />
+        <>
+          <QuestionForm key={editing?.id ?? 'new'} quizId={quiz.id} categories={categories} editing={editing}
+                        onSaved={onSaved} onCancelEdit={() => setEditing(null)} />
+          <p className="panel__note">
+            Nema prave kategorije? <Link to="/organizer/categories" className="link">Uredi kategorije</Link>
+          </p>
+        </>
       ) : (
         <p className="panel__note">Pitanja se mogu mijenjati samo dok je kviz otvoren za prijave.</p>
       )}
@@ -121,7 +130,7 @@ export default function QuizQuestionsPage() {
       {questions.length === 0 ? (
         <p className="panel__note">Kviz još nema pitanja.</p>
       ) : (
-        <QuestionList questions={questions} editable={editable} editingId={editing?.id}
+        <QuestionList questions={questions} categories={categories} editable={editable} editingId={editing?.id}
                       onEdit={startEdit} onDelete={openDelete} />
       )}
 
@@ -148,9 +157,13 @@ export default function QuizQuestionsPage() {
 }
 
 /** Pretraga, kazalo s brojevima pitanja (skok na pitanje) i popis pitanja. */
-function QuestionList({ questions, editable, editingId, onEdit, onDelete }) {
+function QuestionList({ questions, categories, editable, editingId, onEdit, onDelete }) {
   const [query, setQuery] = useState('')
-  const shown = matching(questions, query)
+  const [categoryId, setCategoryId] = useState('')
+  const shown = matching(questions, query, categoryId)
+  const filtered = query.trim() || categoryId
+  // U filtru samo kategorije koje pitanja ovog kviza stvarno koriste.
+  const used = categories.filter((c) => questions.some((q) => q.categoryId === c.id))
 
   return (
     <>
@@ -161,8 +174,15 @@ function QuestionList({ questions, editable, editingId, onEdit, onDelete }) {
                  autoComplete="off" aria-describedby="question-search-count" />
         </div>
         <span className="field__hint" id="question-search-count" aria-live="polite">
-          {query.trim() ? `Pronađeno ${shown.length} od ${questions.length}` : ''}
+          {filtered ? `Pronađeno ${shown.length} od ${questions.length}` : ''}
         </span>
+        <label className="field__label" htmlFor="question-category">Kategorija</label>
+        <div className="field__control">
+          <select id="question-category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+            <option value="">Sve kategorije</option>
+            {used.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </div>
       </search>
 
       {shown.length > 0 && (
@@ -187,7 +207,8 @@ function QuestionItem({ question, editable, beingEdited, onEdit, onDelete }) {
   return (
     <li className={`question-card${beingEdited ? ' question-card--editing' : ''}`}
         id={`question-${question.id}`} value={question.position}>
-      <strong>{question.text}</strong>
+      <strong>{question.text}</strong>{' '}
+      <span className="badge badge--category">{question.categoryName}</span>
       <ul className="question-card__answers">
         {question.answers.map((a, i) => {
           const correct = i === question.correctAnswer

@@ -2,6 +2,8 @@ package com.example.app.quiz;
 
 import com.example.app.auth.CurrentUser;
 import com.example.app.auth.FieldErrorsException;
+import com.example.app.category.Category;
+import com.example.app.category.CategoryRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,13 +22,16 @@ public class QuestionService {
     static final String NOT_EDITABLE = "Pitanja se mogu mijenjati samo dok je kviz otvoren za prijave";
     static final String QUESTION_NOT_FOUND = "Pitanje ne postoji";
     static final String DUPLICATE_ANSWERS = "Ponuđeni odgovori moraju biti različiti";
+    static final String UNKNOWN_CATEGORY = "Odabrana kategorija ne postoji";
 
     private final QuizRepository quizzes;
     private final QuestionRepository questions;
+    private final CategoryRepository categories;
 
-    public QuestionService(QuizRepository quizzes, QuestionRepository questions) {
+    public QuestionService(QuizRepository quizzes, QuestionRepository questions, CategoryRepository categories) {
         this.quizzes = quizzes;
         this.questions = questions;
+        this.categories = categories;
     }
 
     /** Kviz i njegova pitanja redom. Vidi ih samo organizator koji je kreirao kviz. */
@@ -47,8 +52,9 @@ public class QuestionService {
     public QuestionResponse add(Long quizId, QuestionRequest request, CurrentUser organizer) {
         Quiz quiz = editableQuiz(quizId, organizer);
         List<String> answers = trimmedAnswers(request);
+        Category category = category(request);
         long position = questions.maxPosition(quizId) + 1;
-        Question question = new Question(quiz, request.text().trim(), position, answers, request.correctAnswer());
+        Question question = new Question(quiz, category, request.text().trim(), position, answers, request.correctAnswer());
         return QuestionResponse.from(questions.save(question));
     }
 
@@ -57,12 +63,13 @@ public class QuestionService {
     public QuestionResponse update(Long quizId, Long questionId, QuestionRequest request, CurrentUser organizer) {
         editableQuiz(quizId, organizer);
         List<String> answers = trimmedAnswers(request);
+        Category category = category(request);
         Question question = questionOf(quizId, questionId);
         // Baza dopušta najviše jedan točan odgovor po pitanju i provjerava to nakon svakog retka,
         // pa se stara oznaka mora spremiti prije nove.
         question.clearCorrect();
         questions.flush();
-        question.edit(request.text().trim(), answers, request.correctAnswer());
+        question.edit(request.text().trim(), category, answers, request.correctAnswer());
         return QuestionResponse.from(question);
     }
 
@@ -89,6 +96,11 @@ public class QuestionService {
     private Question questionOf(Long quizId, Long questionId) {
         return questions.findByIdAndQuizId(questionId, quizId)
                 .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "form", QUESTION_NOT_FOUND));
+    }
+
+    private Category category(QuestionRequest request) {
+        return categories.findById(request.categoryId())
+                .orElseThrow(() -> error(HttpStatus.BAD_REQUEST, "categoryId", UNKNOWN_CATEGORY));
     }
 
     private static List<String> trimmedAnswers(QuestionRequest request) {

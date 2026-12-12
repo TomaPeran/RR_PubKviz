@@ -49,8 +49,9 @@ Shema je opisana u [docs/ER_dijagram.md](docs/ER_dijagram.md). Tablice se ne kre
 | `V4__question_answers.sql` | ponuđeni odgovori na pitanja (`answer_option`) i oznaka točnog odgovora |
 | `V5__drop_item.sql` | briše primjer tablice `item` iz V1 |
 | `V6__team_name_unique_ci.sql` | naziv tima jedinstven bez obzira na velika i mala slova |
+| `V7__question_categories.sql` | kategorije pitanja: početne kategorije, naziv jedinstven bez obzira na velika i mala slova, kategorija pitanja obavezna |
 
-Postojeće migracije se **ne mijenjaju** nakon što su spojene u `master` – svaka promjena sheme ide u novu datoteku (`V7__...sql`, `V8__...sql`…), inače Flyway javlja grešku zbog promijenjenog checksuma.
+Postojeće migracije se **ne mijenjaju** nakon što su spojene u `master` – svaka promjena sheme ide u novu datoteku (`V8__...sql`, `V9__...sql`…), inače Flyway javlja grešku zbog promijenjenog checksuma.
 
 ### Testni korisnici
 Svi imaju lozinku **`PubKviz123!`**
