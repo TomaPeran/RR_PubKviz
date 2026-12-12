@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * Novo ili izmijenjeno pitanje: tekst, točno četiri ponuđena odgovora i indeks (0–3) točnog odgovora.
- * Greška uz pojedini odgovor dolazi pod ključem "answers[0]" … "answers[3]".
+ * Greška uz pojedini odgovor dolazi pod ključem "answers[0]" … "answers[3]". Svako pitanje ima kategoriju (T-16).
  */
 public record QuestionRequest(
         @NotBlank(message = "Tekst pitanja je obavezan")
@@ -25,5 +25,8 @@ public record QuestionRequest(
         @NotNull(message = "Označi točan odgovor")
         @Min(value = 0, message = "Označi točan odgovor")
         @Max(value = 3, message = "Označi točan odgovor")
-        Integer correctAnswer
+        Integer correctAnswer,
+
+        @NotNull(message = "Odaberi kategoriju")
+        Long categoryId
 ) {}

@@ -5,6 +5,7 @@ import UserPage from './pages/UserPage.jsx'
 import OrganizerPage from './pages/OrganizerPage.jsx'
 import CreateQuizPage from './pages/CreateQuizPage.jsx'
 import QuizQuestionsPage from './pages/QuizQuestionsPage.jsx'
+import CategoriesPage from './pages/CategoriesPage.jsx'
 import EditQuizPage from './pages/EditQuizPage.jsx'
 import AdminPage from './pages/AdminPage.jsx'
 import TeamsPage from './pages/TeamsPage.jsx'
@@ -29,6 +30,7 @@ export const ROUTES = [
   { path: '/organizer/quizzes/edit', element: <EditQuizPage />, roles: ['Organizer'] },
   // Kviz se bira parametrom ?quiz=<id> jer router ne podržava parametre u putanji.
   { path: '/organizer/quizzes/questions', element: <QuizQuestionsPage />, roles: ['Organizer'] },
+  { path: '/organizer/categories', element: <CategoriesPage />, roles: ['Organizer'] },
   { path: '/teams', element: <TeamsPage />, roles: ['Participant'] },
   { path: '/admin', element: <AdminPage />, roles: ['Administrator'] },
 ]
