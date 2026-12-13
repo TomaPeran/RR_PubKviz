@@ -9,7 +9,9 @@ public record QuestionResponse(
         String text,
         Long points,
         List<String> answers,
-        int correctAnswer
+        int correctAnswer,
+        Long categoryId,
+        String categoryName
 ) {
     static QuestionResponse from(Question q) {
         List<AnswerOption> options = q.getOptions();
@@ -18,6 +20,7 @@ public record QuestionResponse(
             if (options.get(i).isCorrect()) correct = i;
         }
         return new QuestionResponse(q.getId(), q.getPosition(), q.getText(), q.getPoints(),
-                options.stream().map(AnswerOption::getText).toList(), correct);
+                options.stream().map(AnswerOption::getText).toList(), correct,
+                q.getCategory().getId(), q.getCategory().getName());
     }
 }

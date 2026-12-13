@@ -10,8 +10,8 @@ import java.util.Optional;
 
 public interface QuestionRepository extends JpaRepository<Question, Long> {
 
-    /** Pitanja kviza redom, zajedno s ponuđenim odgovorima. */
-    @EntityGraph(attributePaths = "options")
+    /** Pitanja kviza redom, zajedno s ponuđenim odgovorima i kategorijom. */
+    @EntityGraph(attributePaths = {"options", "category"})
     List<Question> findByQuizIdOrderByPositionAsc(Long quizId);
 
     /** Pitanje samo ako pripada zadanom kvizu. */

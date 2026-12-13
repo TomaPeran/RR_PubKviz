@@ -89,3 +89,11 @@ export const updateQuestion = (quizId, questionId, data) =>
   request(`/quizzes/${quizId}/questions/${questionId}`, { method: 'PUT', body: JSON.stringify(data) })
 export const deleteQuestion = (quizId, questionId) =>
   request(`/quizzes/${quizId}/questions/${questionId}`, { method: 'DELETE' })
+
+/** Kategorije pitanja (samo Organizator): [{ id, name, questionCount }]. */
+export const getCategories = () => request('/categories')
+export const createCategory = (name) =>
+  request('/categories', { method: 'POST', body: JSON.stringify({ name }) })
+export const renameCategory = (id, name) =>
+  request(`/categories/${id}`, { method: 'PUT', body: JSON.stringify({ name }) })
+export const deleteCategory = (id) => request(`/categories/${id}`, { method: 'DELETE' })

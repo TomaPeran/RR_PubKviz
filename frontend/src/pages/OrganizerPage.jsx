@@ -54,7 +54,10 @@ export default function OrganizerPage() {
     <section>
       <div className="page__head">
         <h1>Moji kvizovi</h1>
-        <Link to="/organizer/quizzes/new" className="btn btn--small">+ Novi kviz</Link>
+        <span className="page__head-actions">
+          <Link to="/organizer/categories" className="btn btn--small btn--ghost">Kategorije</Link>
+          <Link to="/organizer/quizzes/new" className="btn btn--small">+ Novi kviz</Link>
+        </span>
       </div>
 
       {notice ? (

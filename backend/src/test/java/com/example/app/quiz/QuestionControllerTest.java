@@ -32,7 +32,7 @@ class QuestionControllerTest {
     private static final CurrentUser ORGANIZER = new CurrentUser(2L, "Organizer Test", "organizer", "org@example.com", Role.ORGANIZER);
     private static final CurrentUser PARTICIPANT = new CurrentUser(3L, "Player One", "player1", "player1@example.com", Role.PARTICIPANT);
     private static final String VALID_BODY = """
-            {"text":"Glavni grad Hrvatske?","answers":["Zagreb","Split","Rijeka","Osijek"],"correctAnswer":0}
+            {"text":"Glavni grad Hrvatske?","answers":["Zagreb","Split","Rijeka","Osijek"],"correctAnswer":0,"categoryId":1}
             """;
 
     private QuestionService questionService;
@@ -52,7 +52,7 @@ class QuestionControllerTest {
 
         questionService = mock(QuestionService.class);
         when(questionService.add(eq(10L), any(), any())).thenReturn(new QuestionResponse(
-                7L, 1L, "Glavni grad Hrvatske?", 1L, List.of("Zagreb", "Split", "Rijeka", "Osijek"), 0));
+                7L, 1L, "Glavni grad Hrvatske?", 1L, List.of("Zagreb", "Split", "Rijeka", "Osijek"), 0, 1L, "Geografija"));
 
         mvc = MockMvcBuilders.standaloneSetup(new QuestionController(questionService))
                 .addInterceptors(new AccessInterceptor(loginService, new ObjectMapper()))
@@ -68,7 +68,7 @@ class QuestionControllerTest {
                 .andExpect(jsonPath("$.answers.length()").value(4))
                 .andExpect(jsonPath("$.correctAnswer").value(0));
         verify(questionService).add(eq(10L), eq(new QuestionRequest(
-                "Glavni grad Hrvatske?", List.of("Zagreb", "Split", "Rijeka", "Osijek"), 0)), eq(ORGANIZER));
+                "Glavni grad Hrvatske?", List.of("Zagreb", "Split", "Rijeka", "Osijek"), 0, 1L)), eq(ORGANIZER));
     }
 
     @Test
@@ -86,7 +86,7 @@ class QuestionControllerTest {
     @Test
     void organizerCanEditAndDeleteQuestion() throws Exception {
         when(questionService.update(eq(10L), eq(7L), any(), any())).thenReturn(new QuestionResponse(
-                7L, 1L, "Glavni grad Hrvatske?", 1L, List.of("Zagreb", "Split", "Rijeka", "Osijek"), 0));
+                7L, 1L, "Glavni grad Hrvatske?", 1L, List.of("Zagreb", "Split", "Rijeka", "Osijek"), 0, 1L, "Geografija"));
 
         mvc.perform(put("/api/quizzes/10/questions/7").session(sessionFor(2))
                         .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))

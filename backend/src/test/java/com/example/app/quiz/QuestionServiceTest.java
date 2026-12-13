@@ -2,6 +2,8 @@ package com.example.app.quiz;
 
 import com.example.app.auth.CurrentUser;
 import com.example.app.auth.FieldErrorsException;
+import com.example.app.category.Category;
+import com.example.app.category.CategoryRepository;
 import com.example.app.user.Role;
 import com.example.app.user.User;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,9 +25,11 @@ class QuestionServiceTest {
     private static final CurrentUser ORGANIZER = new CurrentUser(2L, "Organizer Test", "organizer", "org@example.com", Role.ORGANIZER);
     private static final CurrentUser OTHER = new CurrentUser(5L, "Drugi", "drugi", "drugi@example.com", Role.ORGANIZER);
     private static final List<String> ANSWERS = List.of("Zagreb", "Split", "Rijeka", "Osijek");
+    private static final Category CATEGORY = new Category("Geografija");
 
     private QuizRepository quizzes;
     private QuestionRepository questions;
+    private CategoryRepository categories;
     private User organizerEntity;
     private Quiz quiz;
     private QuestionService service;
@@ -40,7 +44,9 @@ class QuestionServiceTest {
         when(quizzes.findById(10L)).thenReturn(Optional.of(quiz));
         when(quizzes.findByIdForUpdate(10L)).thenReturn(Optional.of(quiz));
         when(questions.save(any(Question.class))).thenAnswer(inv -> inv.getArgument(0));
-        service = new QuestionService(quizzes, questions);
+        categories = mock(CategoryRepository.class);
+        when(categories.findById(1L)).thenReturn(Optional.of(CATEGORY));
+        service = new QuestionService(quizzes, questions, categories);
     }
 
     private Question saved() {
@@ -57,7 +63,7 @@ class QuestionServiceTest {
     @Test
     void questionIsSavedWithFourAnswersAndOneMarkedCorrect() {
         QuestionResponse response = service.add(10L,
-                new QuestionRequest("  Glavni grad Hrvatske?  ", ANSWERS, 0), ORGANIZER);
+                new QuestionRequest("  Glavni grad Hrvatske?  ", ANSWERS, 0, 1L), ORGANIZER);
 
         Question q = saved();
         assertSame(quiz, q.getQuiz());
@@ -75,7 +81,7 @@ class QuestionServiceTest {
     void newQuestionGoesAfterExistingOnes() {
         when(questions.maxPosition(10L)).thenReturn(3L);
 
-        QuestionResponse response = service.add(10L, new QuestionRequest("P?", ANSWERS, 2), ORGANIZER);
+        QuestionResponse response = service.add(10L, new QuestionRequest("P?", ANSWERS, 2, 1L), ORGANIZER);
 
         assertEquals(4L, saved().getPosition());
         assertEquals(4L, response.position());
@@ -84,7 +90,7 @@ class QuestionServiceTest {
 
     @Test
     void answersAreTrimmed() {
-        service.add(10L, new QuestionRequest("P?", List.of(" a ", "b", "c", " d"), 1), ORGANIZER);
+        service.add(10L, new QuestionRequest("P?", List.of(" a ", "b", "c", " d"), 1, 1L), ORGANIZER);
 
         assertEquals(List.of("a", "b", "c", "d"), saved().getOptions().stream().map(AnswerOption::getText).toList());
     }
@@ -92,7 +98,7 @@ class QuestionServiceTest {
     @Test
     void duplicateAnswersAreRejected() {
         FieldErrorsException e = assertThrows(FieldErrorsException.class, () -> service.add(10L,
-                new QuestionRequest("P?", List.of("Zagreb", "split", "Split ", "Osijek"), 0), ORGANIZER));
+                new QuestionRequest("P?", List.of("Zagreb", "split", "Split ", "Osijek"), 0, 1L), ORGANIZER));
 
         assertFailure(e, HttpStatus.BAD_REQUEST, "answers", QuestionService.DUPLICATE_ANSWERS);
         verify(questions, never()).save(any());
@@ -103,7 +109,7 @@ class QuestionServiceTest {
         when(quizzes.findByIdForUpdate(99L)).thenReturn(Optional.empty());
 
         FieldErrorsException e = assertThrows(FieldErrorsException.class,
-                () -> service.add(99L, new QuestionRequest("P?", ANSWERS, 0), ORGANIZER));
+                () -> service.add(99L, new QuestionRequest("P?", ANSWERS, 0, 1L), ORGANIZER));
 
         assertFailure(e, HttpStatus.NOT_FOUND, "form", QuizService.NOT_FOUND);
     }
@@ -111,7 +117,7 @@ class QuestionServiceTest {
     @Test
     void organizerCannotAddQuestionsToSomeoneElsesQuiz() {
         FieldErrorsException e = assertThrows(FieldErrorsException.class,
-                () -> service.add(10L, new QuestionRequest("P?", ANSWERS, 0), OTHER));
+                () -> service.add(10L, new QuestionRequest("P?", ANSWERS, 0, 1L), OTHER));
 
         assertFailure(e, HttpStatus.FORBIDDEN, "form", QuestionService.NOT_YOURS);
         verify(questions, never()).save(any());
@@ -122,7 +128,7 @@ class QuestionServiceTest {
         quiz.cancel();
 
         FieldErrorsException e = assertThrows(FieldErrorsException.class,
-                () -> service.add(10L, new QuestionRequest("P?", ANSWERS, 0), ORGANIZER));
+                () -> service.add(10L, new QuestionRequest("P?", ANSWERS, 0, 1L), ORGANIZER));
 
         assertFailure(e, HttpStatus.CONFLICT, "form", QuestionService.NOT_EDITABLE);
         verify(questions, never()).save(any());
@@ -134,7 +140,7 @@ class QuestionServiceTest {
         when(quizzes.findByIdForUpdate(11L)).thenReturn(Optional.of(started));
 
         FieldErrorsException e = assertThrows(FieldErrorsException.class,
-                () -> service.add(11L, new QuestionRequest("P?", ANSWERS, 0), ORGANIZER));
+                () -> service.add(11L, new QuestionRequest("P?", ANSWERS, 0, 1L), ORGANIZER));
 
         assertFailure(e, HttpStatus.CONFLICT, "form", QuestionService.NOT_EDITABLE);
     }
@@ -142,8 +148,8 @@ class QuestionServiceTest {
     @Test
     void listReturnsQuizAndQuestionsInOrder() {
         when(questions.findByQuizIdOrderByPositionAsc(10L)).thenReturn(List.of(
-                new Question(quiz, "Prvo?", 1, ANSWERS, 3),
-                new Question(quiz, "Drugo?", 2, ANSWERS, 1)));
+                new Question(quiz, CATEGORY, "Prvo?", 1, ANSWERS, 3),
+                new Question(quiz, CATEGORY, "Drugo?", 2, ANSWERS, 1)));
 
         QuizQuestionsResponse response = service.list(10L, ORGANIZER);
 
@@ -155,7 +161,7 @@ class QuestionServiceTest {
     // ---- uređivanje i brisanje ----
 
     private Question existingQuestion(long id, long position, int correct) {
-        Question q = new Question(quiz, "Pitanje " + position, position, ANSWERS, correct);
+        Question q = new Question(quiz, CATEGORY, "Pitanje " + position, position, ANSWERS, correct);
         when(questions.findByIdAndQuizId(id, 10L)).thenReturn(Optional.of(q));
         return q;
     }
@@ -165,7 +171,7 @@ class QuestionServiceTest {
         Question q = existingQuestion(7L, 1, 0);
 
         QuestionResponse response = service.update(10L, 7L,
-                new QuestionRequest(" Novo? ", List.of("a", " b ", "c", "d"), 2), ORGANIZER);
+                new QuestionRequest(" Novo? ", List.of("a", " b ", "c", "d"), 2, 1L), ORGANIZER);
 
         assertEquals("Novo?", q.getText());
         assertEquals(List.of("a", "b", "c", "d"), q.getOptions().stream().map(AnswerOption::getText).toList());
@@ -182,7 +188,7 @@ class QuestionServiceTest {
             return null;
         }).when(questions).flush();
 
-        service.update(10L, 7L, new QuestionRequest("P?", ANSWERS, 3), ORGANIZER);
+        service.update(10L, 7L, new QuestionRequest("P?", ANSWERS, 3, 1L), ORGANIZER);
 
         verify(questions).flush();
         assertTrue(q.getOptions().get(3).isCorrect());
@@ -193,7 +199,7 @@ class QuestionServiceTest {
         Question q = existingQuestion(7L, 1, 0);
         q.getOptions().clear();
 
-        QuestionResponse response = service.update(10L, 7L, new QuestionRequest("P?", ANSWERS, 1), ORGANIZER);
+        QuestionResponse response = service.update(10L, 7L, new QuestionRequest("P?", ANSWERS, 1, 1L), ORGANIZER);
 
         assertEquals(ANSWERS, response.answers());
         assertEquals(1, response.correctAnswer());
@@ -206,7 +212,7 @@ class QuestionServiceTest {
         when(questions.findByIdAndQuizId(99L, 10L)).thenReturn(Optional.empty());
 
         FieldErrorsException e = assertThrows(FieldErrorsException.class,
-                () -> service.update(10L, 99L, new QuestionRequest("P?", ANSWERS, 0), ORGANIZER));
+                () -> service.update(10L, 99L, new QuestionRequest("P?", ANSWERS, 0, 1L), ORGANIZER));
 
         assertFailure(e, HttpStatus.NOT_FOUND, "form", QuestionService.QUESTION_NOT_FOUND);
     }
@@ -216,17 +222,17 @@ class QuestionServiceTest {
         Question q = existingQuestion(7L, 1, 0);
 
         assertThrows(FieldErrorsException.class, () -> service.update(10L, 7L,
-                new QuestionRequest("P?", List.of("a", "a", "c", "d"), 0), ORGANIZER));
+                new QuestionRequest("P?", List.of("a", "a", "c", "d"), 0, 1L), ORGANIZER));
 
         assertEquals("Pitanje 1", q.getText());
     }
 
     @Test
     void deleteRemovesQuestionAndRenumbersTheOnesAfterIt() {
-        Question first = new Question(quiz, "1", 1, ANSWERS, 0);
+        Question first = new Question(quiz, CATEGORY, "1", 1, ANSWERS, 0);
         Question deleted = existingQuestion(7L, 2, 0);
-        Question third = new Question(quiz, "3", 3, ANSWERS, 0);
-        Question fourth = new Question(quiz, "4", 4, ANSWERS, 0);
+        Question third = new Question(quiz, CATEGORY, "3", 3, ANSWERS, 0);
+        Question fourth = new Question(quiz, CATEGORY, "4", 4, ANSWERS, 0);
         when(questions.findByQuizIdOrderByPositionAsc(10L)).thenReturn(List.of(first, third, fourth));
 
         service.delete(10L, 7L, ORGANIZER);
@@ -241,7 +247,7 @@ class QuestionServiceTest {
         quiz.cancel();
 
         FieldErrorsException edit = assertThrows(FieldErrorsException.class,
-                () -> service.update(10L, 7L, new QuestionRequest("P?", ANSWERS, 0), ORGANIZER));
+                () -> service.update(10L, 7L, new QuestionRequest("P?", ANSWERS, 0, 1L), ORGANIZER));
         FieldErrorsException delete = assertThrows(FieldErrorsException.class,
                 () -> service.delete(10L, 7L, ORGANIZER));
 
@@ -266,5 +272,39 @@ class QuestionServiceTest {
 
         assertFailure(e, HttpStatus.FORBIDDEN, "form", QuestionService.NOT_YOURS);
         verify(questions, never()).findByQuizIdOrderByPositionAsc(any());
+    }
+
+    // ---- kategorije (T-16) ----
+
+    @Test
+    void questionIsSavedInChosenCategory() {
+        QuestionResponse response = service.add(10L, new QuestionRequest("P?", ANSWERS, 0, 1L), ORGANIZER);
+
+        assertSame(CATEGORY, saved().getCategory());
+        assertEquals("Geografija", response.categoryName());
+    }
+
+    @Test
+    void unknownCategoryIsRejected() {
+        when(categories.findById(42L)).thenReturn(Optional.empty());
+
+        FieldErrorsException e = assertThrows(FieldErrorsException.class,
+                () -> service.add(10L, new QuestionRequest("P?", ANSWERS, 0, 42L), ORGANIZER));
+
+        assertFailure(e, HttpStatus.BAD_REQUEST, "categoryId", QuestionService.UNKNOWN_CATEGORY);
+        verify(questions, never()).save(any());
+    }
+
+    @Test
+    void editingCanMoveQuestionToAnotherCategory() {
+        com.example.app.category.Category sport = new com.example.app.category.Category("Sport");
+        when(categories.findById(2L)).thenReturn(Optional.of(sport));
+        Question question = new Question(quiz, CATEGORY, "P?", 1, ANSWERS, 0);
+        when(questions.findByIdAndQuizId(7L, 10L)).thenReturn(Optional.of(question));
+
+        QuestionResponse response = service.update(10L, 7L, new QuestionRequest("P?", ANSWERS, 0, 2L), ORGANIZER);
+
+        assertSame(sport, question.getCategory());
+        assertEquals("Sport", response.categoryName());
     }
 }
