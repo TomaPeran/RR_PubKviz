@@ -6,11 +6,14 @@ import com.example.app.quiz.AvailableQuizService;
 import com.example.app.quiz.Quiz;
 import com.example.app.quiz.QuizRepository;
 import com.example.app.quiz.QuizService;
+import com.example.app.score.Ranking;
+import com.example.app.score.ScoreService;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -37,15 +40,17 @@ public class TeamRegistrationService {
     private final QuizRepository quizzes;
     private final QuizService quizService;
     private final AvailableQuizService availableQuizService;
+    private final ScoreService scoreService;
 
     public TeamRegistrationService(TeamRegistrationRepository registrations, TeamRepository teams,
                                    QuizRepository quizzes, QuizService quizService,
-                                   AvailableQuizService availableQuizService) {
+                                   AvailableQuizService availableQuizService, ScoreService scoreService) {
         this.registrations = registrations;
         this.teams = teams;
         this.quizzes = quizzes;
         this.quizService = quizService;
         this.availableQuizService = availableQuizService;
+        this.scoreService = scoreService;
     }
 
     /**
@@ -106,10 +111,22 @@ public class TeamRegistrationService {
                 .toList();
     }
 
-    /** Završeni kvizovi na kojima je sudjelovao tim kojem korisnik pripada (rezultati su dostupni tek nakon završetka). */
+    /**
+     * Povijest kvizova: završeni kvizovi na kojima je sudjelovao tim kojem korisnik pripada, od najnovijeg,
+     * s mjestom i bodovima tima (rezultati su dostupni tek nakon završetka). Poredak kviza računa se jednom
+     * i kad je na istom kvizu bilo više korisnikovih timova.
+     */
     @Transactional(readOnly = true)
     public List<TeamResultResponse> myResults(CurrentUser user) {
-        return registrations.findFinishedForMember(user.id()).stream().map(TeamResultResponse::from).toList();
+        Map<Long, Map<Long, Ranking.Ranked<TeamRegistration>>> placesByQuiz = new HashMap<>();
+        return registrations.findFinishedForMember(user.id()).stream()
+                .map(r -> {
+                    Ranking.Ranked<TeamRegistration> place = placesByQuiz
+                            .computeIfAbsent(r.getQuiz().getId(), scoreService::placesByRegistration)
+                            .get(r.getId());
+                    return TeamResultResponse.from(r, place.rank(), place.total());
+                })
+                .toList();
     }
 
     /** Aktivno prijavljeni timovi s brojem članova; vidi ih samo organizator koji je kreirao kviz. */

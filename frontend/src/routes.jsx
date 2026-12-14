@@ -51,7 +51,7 @@ export const MENU = [
   { to: '/quizzes', label: 'Kvizovi' },
   { to: '/organizer', label: 'Moji kvizovi' },
   { to: '/teams', label: 'Moji timovi' },
-  { to: '/results', label: 'Rezultati' },
+  { to: '/results', label: 'Povijest kvizova' },
   { to: '/admin', label: 'Administracija' },
 ]
 

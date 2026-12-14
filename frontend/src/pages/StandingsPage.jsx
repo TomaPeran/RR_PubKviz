@@ -52,7 +52,7 @@ export default function StandingsPage() {
         : <StandingsList places={data.places} myTeams={myTeams} />}
 
       {participant
-        ? <Link to="/results" className="link">← Moji rezultati</Link>
+        ? <Link to="/results" className="link">← Povijest kvizova</Link>
         : <Link to="/quizzes" className="link">← Kvizovi</Link>}
     </section>
   )

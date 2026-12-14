@@ -249,6 +249,23 @@ class ScoreServiceTest {
     }
 
     @Test
+    void placesByRegistrationGiveRankAndTotalOfEachTeam() {
+        TeamRegistration alfa = registration(31L, "Alfa");
+        TeamRegistration beta = registration(32L, "Beta");
+        when(registrations.findByQuizIdAndStatusOrderByTeamNameAsc(10L, TeamRegistration.ACTIVE))
+                .thenReturn(List.of(alfa, beta));
+        when(scores.findByQuizId(10L)).thenReturn(List.of(
+                new Score(alfa, q1, new BigDecimal("2")),
+                new Score(beta, q1, new BigDecimal("3"))));
+
+        Map<Long, Ranking.Ranked<TeamRegistration>> places = service.placesByRegistration(10L);
+
+        assertEquals(2, places.get(31L).rank());
+        assertEquals(0, new BigDecimal("2").compareTo(places.get(31L).total()));
+        assertEquals(1, places.get(32L).rank());
+    }
+
+    @Test
     void standingsAreAvailableOnlyForFinishedQuiz() {
         quiz.start();
 
