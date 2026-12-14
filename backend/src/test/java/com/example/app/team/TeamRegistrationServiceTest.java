@@ -19,6 +19,8 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -160,5 +162,76 @@ class TeamRegistrationServiceTest {
                         new TeamRegistrationResponse.LedTeam(20L, "Kvizaši", true),
                         new TeamRegistrationResponse.LedTeam(21L, "Znalci", false)),
                 service.ledTeams(10L, LEADER));
+    }
+
+    private static final CurrentUser ORGANIZER = new CurrentUser(2L, "Organizer Test", "organizer", "org@example.com", Role.ORGANIZER);
+    private static final CurrentUser OTHER_ORGANIZER = new CurrentUser(5L, "Drugi", "drugi", "drugi@example.com", Role.ORGANIZER);
+
+    /** Kviz id 11 s maksimalno 8 timova, kreirao ga je ORGANIZER. */
+    private void ownedQuiz() {
+        User organizer = mock(User.class);
+        when(organizer.getId()).thenReturn(2L);
+        when(quizzes.findById(11L)).thenReturn(Optional.of(
+                new Quiz(organizer, "Pub kviz", null, OffsetDateTime.now().plusDays(1), "Pub", 8)));
+    }
+
+    private static TeamRegistration registration(String teamName, String leaderName, int members) {
+        User leader = mock(User.class);
+        when(leader.getName()).thenReturn(leaderName);
+        Team team = mock(Team.class);
+        when(team.getName()).thenReturn(teamName);
+        when(team.getLeader()).thenReturn(leader);
+        when(team.getMembers()).thenReturn(IntStream.range(0, members)
+                .mapToObj(i -> mock(User.class)).collect(Collectors.toSet()));
+        TeamRegistration r = mock(TeamRegistration.class);
+        when(r.getTeam()).thenReturn(team);
+        return r;
+    }
+
+    @Test
+    void organizerSeesRegisteredTeamsWithMemberCountsAndCapacity() {
+        ownedQuiz();
+        List<TeamRegistration> registered = List.of(
+                registration("Kvizaši", "Player One", 3),
+                registration("Znalci", "Player Two", 1));
+        when(registrations.findByQuizIdAndStatusOrderByRegisteredAtAsc(11L, TeamRegistration.ACTIVE)).thenReturn(registered);
+
+        RegisteredTeamsResponse response = service.registeredTeams(11L, ORGANIZER);
+
+        assertEquals(2, response.registered());
+        assertEquals(8, response.maxTeams());
+        assertEquals(List.of("Kvizaši", "Znalci"),
+                response.teams().stream().map(RegisteredTeamsResponse.RegisteredTeam::teamName).toList());
+        assertEquals(List.of(3, 1),
+                response.teams().stream().map(RegisteredTeamsResponse.RegisteredTeam::memberCount).toList());
+        assertEquals("Player One", response.teams().get(0).leaderName());
+    }
+
+    @Test
+    void quizWithoutRegistrationsShowsZero() {
+        ownedQuiz();
+
+        RegisteredTeamsResponse response = service.registeredTeams(11L, ORGANIZER);
+
+        assertEquals(0, response.registered());
+        assertTrue(response.teams().isEmpty());
+    }
+
+    @Test
+    void otherOrganizerCannotSeeRegisteredTeams() {
+        ownedQuiz();
+
+        FieldErrorsException e = assertThrows(FieldErrorsException.class,
+                () -> service.registeredTeams(11L, OTHER_ORGANIZER));
+
+        assertFailure(e, HttpStatus.FORBIDDEN, TeamRegistrationService.NOT_YOUR_QUIZ);
+        verify(registrations, never()).findByQuizIdAndStatusOrderByRegisteredAtAsc(any(), any());
+    }
+
+    @Test
+    void registeredTeamsOfUnknownQuizIsNotFound() {
+        FieldErrorsException e = assertThrows(FieldErrorsException.class, () -> service.registeredTeams(99L, ORGANIZER));
+
+        assertFailure(e, HttpStatus.NOT_FOUND, TeamRegistrationService.QUIZ_NOT_FOUND);
     }
 }

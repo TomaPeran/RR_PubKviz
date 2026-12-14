@@ -98,6 +98,9 @@ export default function OrganizerPage() {
                 <Link to={`/quizzes/play?quiz=${q.id}`} className="btn btn--small btn--ghost">
                   Prikaz pitanja
                 </Link>
+                <Link to={`/organizer/quizzes/teams?quiz=${q.id}`} className="btn btn--small btn--ghost">
+                  Timovi
+                </Link>
                 {q.status !== 'cancelled' && (
                   <Link to={`/organizer/quizzes/scores?quiz=${q.id}`} className="btn btn--small btn--ghost">
                     Bodovi

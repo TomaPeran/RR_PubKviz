@@ -25,6 +25,7 @@ public class TeamRegistrationService {
     static final String CANCELLED = "Kviz je otkazan, prijava nije moguća";
     static final String STARTED = "Kviz je već započeo, prijava nije moguća";
     static final String ALREADY_REGISTERED = "Tim je već prijavljen na ovaj kviz";
+    static final String NOT_YOUR_QUIZ = "Prijavljene timove može vidjeti samo organizator koji je kreirao kviz";
 
     private final TeamRegistrationRepository registrations;
     private final TeamRepository teams;
@@ -75,6 +76,19 @@ public class TeamRegistrationService {
         return teams.findLedBy(user.id()).stream()
                 .map(t -> new TeamRegistrationResponse.LedTeam(t.getId(), t.getName(), registered.contains(t.getId())))
                 .toList();
+    }
+
+    /** Aktivno prijavljeni timovi s brojem članova; vidi ih samo organizator koji je kreirao kviz. */
+    @Transactional(readOnly = true)
+    public RegisteredTeamsResponse registeredTeams(Long quizId, CurrentUser organizer) {
+        Quiz quiz = quizzes.findById(quizId).orElseThrow(() -> error(HttpStatus.NOT_FOUND, QUIZ_NOT_FOUND));
+        if (!quiz.getOrganizer().getId().equals(organizer.id())) throw error(HttpStatus.FORBIDDEN, NOT_YOUR_QUIZ);
+        List<RegisteredTeamsResponse.RegisteredTeam> list = registrations
+                .findByQuizIdAndStatusOrderByRegisteredAtAsc(quizId, TeamRegistration.ACTIVE).stream()
+                .map(RegisteredTeamsResponse.RegisteredTeam::from)
+                .toList();
+        return new RegisteredTeamsResponse(quiz.getId(), quiz.getName(), quiz.getStatus(),
+                list.size(), quiz.getMaxTeams(), list);
     }
 
     private static FieldErrorsException error(HttpStatus status, String message) {

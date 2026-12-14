@@ -10,7 +10,10 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/** Prijava tima na kviz – samo Sudionik; da je korisnik voditelj tima provjerava TeamRegistrationService. */
+/**
+ * Prijava tima na kviz – samo Sudionik; da je korisnik voditelj tima provjerava TeamRegistrationService.
+ * Popis prijavljenih timova je za Organizatora (uloga na metodi ima prednost pred ulogom na klasi).
+ */
 @RestController
 @RequestMapping("/api/quizzes/{quizId}/registrations")
 @RequireRole(Role.PARTICIPANT)
@@ -20,6 +23,12 @@ public class TeamRegistrationController {
 
     public TeamRegistrationController(TeamRegistrationService registrationService) {
         this.registrationService = registrationService;
+    }
+
+    @GetMapping
+    @RequireRole(Role.ORGANIZER)
+    public RegisteredTeamsResponse registeredTeams(@PathVariable Long quizId, HttpServletRequest http) {
+        return registrationService.registeredTeams(quizId, AccessInterceptor.currentUser(http));
     }
 
     @GetMapping("/my-teams")

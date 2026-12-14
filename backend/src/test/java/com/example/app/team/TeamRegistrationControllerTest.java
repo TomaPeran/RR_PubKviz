@@ -14,9 +14,11 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -68,6 +70,26 @@ class TeamRegistrationControllerTest {
     void organizerCannotRegisterTeams() throws Exception {
         mvc.perform(post("/api/quizzes/10/registrations").session(sessionFor(2))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"teamId\":20}"))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(registrationService);
+    }
+
+    @Test
+    void organizerGetsRegisteredTeams() throws Exception {
+        when(registrationService.registeredTeams(10L, ORGANIZER)).thenReturn(new RegisteredTeamsResponse(
+                10L, "Kviz", "open", 1, 8, List.of(new RegisteredTeamsResponse.RegisteredTeam(
+                        20L, "Kvizaši", "Player One", 3, null))));
+
+        mvc.perform(get("/api/quizzes/10/registrations").session(sessionFor(2)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.registered").value(1))
+                .andExpect(jsonPath("$.maxTeams").value(8))
+                .andExpect(jsonPath("$.teams[0].memberCount").value(3));
+    }
+
+    @Test
+    void participantCannotSeeRegisteredTeams() throws Exception {
+        mvc.perform(get("/api/quizzes/10/registrations").session(sessionFor(3)))
                 .andExpect(status().isForbidden());
         verifyNoInteractions(registrationService);
     }
