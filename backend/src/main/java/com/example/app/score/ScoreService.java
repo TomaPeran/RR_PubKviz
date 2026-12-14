@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,6 +29,8 @@ public class ScoreService {
     static final String NOT_YOURS = "Možeš bodovati samo svoje kvizove";
     static final String CANCELLED = "Kviz je otkazan, bodovi se ne mogu unositi";
     static final String CLOSED = "Kviz nije pokrenut u roku i zatvoren je, bodovi se ne mogu unositi";
+    static final String FINISHED = "Kviz je završen, bodovi se više ne mogu mijenjati";
+    static final String NOT_FINISHED = "Konačni poredak bit će dostupan kad organizator završi kviz";
     static final String NOT_REGISTERED = "Tim nije prijavljen na ovaj kviz";
     static final String NO_SUCH_QUESTION = "Pitanje ne postoji na ovom kvizu";
 
@@ -63,6 +66,33 @@ public class ScoreService {
     }
 
     /**
+     * Konačni poredak završenog kviza, za svakog prijavljenog korisnika: timovi po ukupnim bodovima, od najviše.
+     * Timovi s jednakim zbrojem dijele mjesto (npr. 1, 1, 3), a među njima su poredani po nazivu.
+     */
+    @Transactional(readOnly = true)
+    public StandingsResponse standings(Long quizId) {
+        Quiz quiz = quizzes.findById(quizId).orElseThrow(() -> error(HttpStatus.NOT_FOUND, QUIZ_NOT_FOUND));
+        if (!Quiz.FINISHED.equals(quiz.getStatus())) throw error(HttpStatus.CONFLICT, NOT_FINISHED);
+        Map<Long, BigDecimal> totals = new HashMap<>();
+        for (Score s : scores.findByQuizId(quizId)) {
+            totals.merge(s.getRegistration().getId(), s.getPoints(), BigDecimal::add);
+        }
+        // Već poredano po nazivu tima; stabilno sortiranje po bodovima čuva taj redoslijed kod jednakog zbroja.
+        List<TeamRegistration> teams = new ArrayList<>(
+                registrations.findByQuizIdAndStatusOrderByTeamNameAsc(quizId, TeamRegistration.ACTIVE));
+        teams.sort(Comparator.comparing((TeamRegistration r) -> totals.getOrDefault(r.getId(), BigDecimal.ZERO))
+                .reversed());
+        List<StandingsResponse.Place> places = new ArrayList<>();
+        for (int i = 0; i < teams.size(); i++) {
+            BigDecimal total = totals.getOrDefault(teams.get(i).getId(), BigDecimal.ZERO);
+            boolean tied = i > 0 && total.compareTo(places.get(i - 1).total()) == 0;
+            int rank = tied ? places.get(i - 1).rank() : i + 1;
+            places.add(new StandingsResponse.Place(rank, teams.get(i).getTeam().getName(), total));
+        }
+        return new StandingsResponse(quiz.getId(), quiz.getName(), places);
+    }
+
+    /**
      * Upisuje (ili mijenja) bodove tima za pitanje i vraća red tima s novim ukupnim zbrojem.
      * Kviz je zaključan do kraja transakcije, da dva istovremena unosa za isto polje ne stvore dva retka.
      */
@@ -71,6 +101,7 @@ public class ScoreService {
         Quiz quiz = ownedQuiz(quizzes.findByIdForUpdate(quizId), organizer);
         if (Quiz.CANCELLED.equals(quiz.getStatus())) throw error(HttpStatus.CONFLICT, CANCELLED);
         if (Quiz.CLOSED.equals(quiz.getStatus())) throw error(HttpStatus.CONFLICT, CLOSED);
+        if (Quiz.FINISHED.equals(quiz.getStatus())) throw error(HttpStatus.CONFLICT, FINISHED);
         TeamRegistration registration = registrations
                 .findByIdAndQuizIdAndStatus(request.registrationId(), quizId, TeamRegistration.ACTIVE)
                 .orElseThrow(() -> error(HttpStatus.NOT_FOUND, NOT_REGISTERED));

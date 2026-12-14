@@ -185,4 +185,52 @@ class ScoreServiceTest {
 
         assertFailure(e, HttpStatus.FORBIDDEN, ScoreService.NOT_YOURS);
     }
+
+    // ---- završen kviz ----
+
+    private void finishQuiz() {
+        quiz.start();
+        quiz.finish();
+    }
+
+    @Test
+    void scoresCannotChangeAfterQuizIsFinished() {
+        finishQuiz();
+
+        assertFailure(saveFails(request("3"), ORGANIZER), HttpStatus.CONFLICT, ScoreService.FINISHED);
+    }
+
+    @Test
+    void standingsRankTeamsByTotalAndShareRanksOnTies() {
+        finishQuiz();
+        TeamRegistration alfa = registration(31L, "Alfa");
+        TeamRegistration beta = registration(32L, "Beta");
+        TeamRegistration gama = registration(33L, "Gama");
+        TeamRegistration delta = registration(34L, "Delta");
+        // Repozitorij vraća timove po nazivu.
+        when(registrations.findByQuizIdAndStatusOrderByTeamNameAsc(10L, TeamRegistration.ACTIVE))
+                .thenReturn(List.of(alfa, beta, delta, gama));
+        when(scores.findByQuizId(10L)).thenReturn(List.of(
+                new Score(alfa, q1, new BigDecimal("2")),
+                new Score(beta, q1, new BigDecimal("3")),
+                new Score(beta, q2, new BigDecimal("1.5")),
+                new Score(gama, q1, new BigDecimal("4.50"))));
+
+        StandingsResponse standings = service.standings(10L);
+
+        assertEquals(List.of("Beta", "Gama", "Alfa", "Delta"),
+                standings.places().stream().map(StandingsResponse.Place::teamName).toList());
+        assertEquals(List.of(1, 1, 3, 4),
+                standings.places().stream().map(StandingsResponse.Place::rank).toList());
+        assertEquals(0, BigDecimal.ZERO.compareTo(standings.places().get(3).total()), "tim bez bodova ima 0");
+    }
+
+    @Test
+    void standingsAreAvailableOnlyForFinishedQuiz() {
+        quiz.start();
+
+        FieldErrorsException e = assertThrows(FieldErrorsException.class, () -> service.standings(10L));
+
+        assertFailure(e, HttpStatus.CONFLICT, ScoreService.NOT_FINISHED);
+    }
 }

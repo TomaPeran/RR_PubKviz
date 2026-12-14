@@ -87,6 +87,9 @@ public class Quiz {
     /** Pokreće kviz (status "in_progress"). Pravila tko i kada smije pokrenuti su u QuizService. */
     public void start() { this.status = IN_PROGRESS; }
 
+    /** Završava kviz (status "finished"); bodovi se nakon toga više ne mijenjaju. Pravila su u QuizService. */
+    public void finish() { this.status = FINISHED; }
+
     /** Mijenja podatke kviza. Pravila tko i kada smije uređivati su u QuizService. */
     public void update(String name, String description, OffsetDateTime startsAt, String location, long maxTeams) {
         this.name = name;

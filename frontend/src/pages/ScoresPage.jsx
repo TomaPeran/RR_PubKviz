@@ -4,6 +4,8 @@ import { Link, useLocation } from '../router.jsx'
 
 const formError = (err, fallback) =>
   (err instanceof ApiError && (err.fieldErrors.points || err.fieldErrors.form)) || fallback
+// Statusi u kojima backend odbija unos bodova, s razlogom za opis tablice.
+const LOCKED = { cancelled: 'kviz je otkazan', closed: 'kviz je zatvoren', finished: 'kviz je završen' }
 const formatPoints = (n) => Number(n).toLocaleString('hr-HR', { maximumFractionDigits: 2 })
 
 // Evidencija bodova: organizator upisuje bodove svakog prijavljenog tima po pitanju. Kviz se bira s ?quiz=<id>.
@@ -53,6 +55,9 @@ export default function ScoresPage() {
       <div role="status">{notice && <p className="auth__success">{notice}</p>}</div>
 
       <ScoreTable sheet={sheet} quizId={quizId} onSaved={onSaved} />
+      {sheet.quizStatus === 'finished' && (
+        <p><Link to={`/quizzes/standings?quiz=${sheet.quizId}`} className="btn">Konačni poredak</Link></p>
+      )}
 
       <Link to="/organizer" className="link">← Moji kvizovi</Link>
     </section>
@@ -69,12 +74,13 @@ function ScoreTable({ sheet, quizId, onSaved }) {
   }
   if (sheet.teams.length === 0) return <p className="panel__note">Na kviz još nije prijavljen nijedan tim.</p>
 
-  const readOnly = sheet.quizStatus === 'cancelled'
+  const lockedReason = LOCKED[sheet.quizStatus]
+  const readOnly = Boolean(lockedReason)
   return (
     <div className="score-table__wrap" tabIndex={0} role="region" aria-labelledby="score-caption">
       <table className="score-table">
         <caption id="score-caption">
-          Bodovi timova po pitanjima{readOnly ? ' (kviz je otkazan, unos nije moguć)' : ''}
+          Bodovi timova po pitanjima{readOnly ? ` (${lockedReason}, unos nije moguć)` : ''}
         </caption>
         <thead>
           <tr>

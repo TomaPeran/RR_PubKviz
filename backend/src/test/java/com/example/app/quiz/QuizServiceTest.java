@@ -335,6 +335,47 @@ class QuizServiceTest {
         assertStartFails(ORGANIZER, HttpStatus.CONFLICT, QuizService.ALREADY_CANCELLED);
     }
 
+    // ---- završetak kviza ----
+
+    private void assertFinishFails(CurrentUser user, HttpStatus status, String message) {
+        FieldErrorsException e = assertThrows(FieldErrorsException.class, () -> service.finish(10L, user));
+        assertEquals(status, e.getStatus());
+        assertEquals(Map.of("form", message), e.getErrors());
+    }
+
+    @Test
+    void organizerFinishesQuizInProgress() {
+        Quiz quiz = existingQuiz();
+        quiz.start();
+
+        QuizResponse response = service.finish(10L, ORGANIZER);
+
+        assertEquals(Quiz.FINISHED, quiz.getStatus());
+        assertEquals("finished", response.status());
+    }
+
+    @Test
+    void onlyOwnerCanFinishQuiz() {
+        Quiz quiz = existingQuiz();
+        quiz.start();
+
+        assertFinishFails(OTHER_ORGANIZER, HttpStatus.FORBIDDEN, QuizService.NOT_YOURS_FINISH);
+        assertEquals(Quiz.IN_PROGRESS, quiz.getStatus());
+    }
+
+    @Test
+    void onlyQuizInProgressCanBeFinished() {
+        Quiz quiz = existingQuiz();
+        assertFinishFails(ORGANIZER, HttpStatus.CONFLICT, QuizService.NOT_STARTED);
+
+        quiz.start();
+        quiz.finish();
+        assertFinishFails(ORGANIZER, HttpStatus.CONFLICT, QuizService.ALREADY_FINISHED);
+
+        existingQuiz().cancel();
+        assertFinishFails(ORGANIZER, HttpStatus.CONFLICT, QuizService.NOT_FINISHABLE);
+    }
+
     // ---- broj timova ----
 
     @Test

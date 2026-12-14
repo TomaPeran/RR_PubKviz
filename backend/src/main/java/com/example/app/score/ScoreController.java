@@ -7,7 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
-/** Bodovi timova – samo Organizator; da je kviz njegov provjerava ScoreService. */
+/** Bodovi timova – samo Organizator; da je kviz njegov provjerava ScoreService. Konačni poredak vide svi prijavljeni. */
 @RestController
 @RequestMapping("/api/quizzes/{quizId}/scores")
 @RequireRole(Role.ORGANIZER)
@@ -28,5 +28,12 @@ public class ScoreController {
     public ScoreSheetResponse.TeamRow save(@PathVariable Long quizId, @Valid @RequestBody ScoreRequest request,
                                            HttpServletRequest http) {
         return scoreService.save(quizId, request, AccessInterceptor.currentUser(http));
+    }
+
+    /** Konačni poredak – bilo koji prijavljeni korisnik (uloga na metodi ima prednost pred ulogom na klasi). */
+    @GetMapping("/standings")
+    @RequireRole
+    public StandingsResponse standings(@PathVariable Long quizId) {
+        return scoreService.standings(quizId);
     }
 }

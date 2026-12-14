@@ -203,4 +203,22 @@ class QuizControllerTest {
         mvc.perform(post("/api/quizzes/10/start").session(sessionFor(1))).andExpect(status().isForbidden());
         verify(quizService, never()).start(any(), any());
     }
+
+    @Test
+    void organizerCanFinishQuiz() throws Exception {
+        when(quizService.finish(eq(10L), any())).thenReturn(new QuizResponse(
+                10L, "Kviz", null, OffsetDateTime.now().minusHours(1), "Pub", 8L, Quiz.FINISHED, 2L, OffsetDateTime.now()));
+
+        mvc.perform(post("/api/quizzes/10/finish").session(sessionFor(2)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("finished"));
+        verify(quizService).finish(10L, ORGANIZER);
+    }
+
+    @Test
+    void finishRequiresOrganizerRole() throws Exception {
+        mvc.perform(post("/api/quizzes/10/finish")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/quizzes/10/finish").session(sessionFor(3))).andExpect(status().isForbidden());
+        verify(quizService, never()).finish(any(), any());
+    }
 }
