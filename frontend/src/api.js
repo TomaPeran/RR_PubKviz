@@ -80,6 +80,12 @@ export const addTeamMember = (teamId, login) =>
 export const removeTeamMember = (teamId, userId) =>
   request(`/teams/${teamId}/members/${userId}`, { method: 'DELETE' })
 
+/** Prijava tima na kviz (samo Sudionik). Timovi koje korisnik vodi: [{ id, name, registered }]. */
+export const getMyLedTeams = (quizId) => request(`/quizzes/${quizId}/registrations/my-teams`)
+/** Odgovor: { teamId, teamName, quiz } – quiz s novim brojem slobodnih mjesta. */
+export const registerTeam = (quizId, teamId) =>
+  request(`/quizzes/${quizId}/registrations`, { method: 'POST', body: JSON.stringify({ teamId }) })
+
 /** Pitanja kviza: { quiz, questions }. */
 export const getQuizQuestions = (quizId) => request(`/quizzes/${quizId}/questions`)
 // Pitanja za prikaz tijekom kviza; correctAnswer dolazi samo organizatoru kviza.
