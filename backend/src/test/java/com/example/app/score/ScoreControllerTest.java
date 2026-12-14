@@ -17,12 +17,14 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -95,6 +97,23 @@ class ScoreControllerTest {
         mvc.perform(put("/api/quizzes/10/scores").session(sessionFor(3))
                         .contentType(MediaType.APPLICATION_JSON).content(body("1")))
                 .andExpect(status().isForbidden());
+        verifyNoInteractions(scoreService);
+    }
+
+    @Test
+    void participantSeesFinalStandings() throws Exception {
+        when(scoreService.standings(10L)).thenReturn(new StandingsResponse(10L, "Kviz",
+                List.of(new StandingsResponse.Place(1, "Kvizaši", new BigDecimal("12.5")))));
+
+        mvc.perform(get("/api/quizzes/10/scores/standings").session(sessionFor(3)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.places[0].rank").value(1))
+                .andExpect(jsonPath("$.places[0].total").value(12.5));
+    }
+
+    @Test
+    void standingsRequireLogin() throws Exception {
+        mvc.perform(get("/api/quizzes/10/scores/standings")).andExpect(status().isUnauthorized());
         verifyNoInteractions(scoreService);
     }
 }
