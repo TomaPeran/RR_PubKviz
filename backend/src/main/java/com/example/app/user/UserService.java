@@ -1,6 +1,7 @@
 
 package com.example.app.user;
 
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
@@ -23,6 +24,13 @@ public class UserService {
     ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+    }
+
+    @Transactional(readOnly = true)
+    public List<UserSummaryResponse> allUsers() {
+        return userRepository.findAllByOrderByNameAscIdAsc().stream()
+            .map(UserSummaryResponse::from)
+            .toList();
     }
 
     @Transactional

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { getAdminPanel } from '../api.js'
+import { getAdminPanel, getAllUsers } from '../api.js'
 import { roleLabel } from '../auth.jsx'
 
-// Stranica samo za Administratora. Popis korisnika i kvizova dolazi u Sprintu 4 (T-30 i dalje).
+// Stranica samo za Administratora (pristup provjeravaju routes.jsx i backend).
 export default function AdminPage() {
   const [panel, setPanel] = useState(null)
   const [error, setError] = useState(null)
@@ -27,7 +27,74 @@ export default function AdminPage() {
           </tbody>
         </table>
       )}
-      <p className="panel__note">Upravljanje korisnicima i pregled svih kvizova dolaze u Sprintu 4.</p>
+      <UserDirectory />
     </section>
+  )
+}
+
+function matching(users, query) {
+  const q = query.trim().toLocaleLowerCase('hr')
+  if (!q) return users
+  return users.filter((u) => [u.name, u.email].some((t) => t.toLocaleLowerCase('hr').includes(q)))
+}
+
+/** Tablica svih korisnika s pretragom po imenu ili e-mailu. */
+function UserDirectory() {
+  const [users, setUsers] = useState(null)
+  const [error, setError] = useState(null)
+  const [query, setQuery] = useState('')
+
+  useEffect(() => {
+    getAllUsers().then(setUsers).catch((e) => setError(e.message))
+  }, [])
+
+  if (error) return <p className="panel__error">Popis korisnika nije dostupan ({error}).</p>
+  if (!users) return <p className="panel__note">Učitavam korisnike…</p>
+
+  const shown = matching(users, query)
+  return (
+    <div className="users">
+      <h2 id="users-title">Svi korisnici</h2>
+      <search className="users__search">
+        <label className="field__label" htmlFor="user-search">Pretraži po imenu ili e-mailu</label>
+        <div className="field__control">
+          <input id="user-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
+                 autoComplete="off" aria-describedby="user-search-count" />
+        </div>
+        <span className="field__hint" id="user-search-count" aria-live="polite">
+          {query.trim() ? `Pronađeno ${shown.length} od ${users.length}` : `Ukupno ${users.length}`}
+        </span>
+      </search>
+
+      {shown.length === 0
+        ? <p className="panel__note">Nijedan korisnik ne odgovara pretrazi.</p>
+        : <UserTable users={shown} />}
+    </div>
+  )
+}
+
+function UserTable({ users }) {
+  return (
+    <div className="users__wrapper" tabIndex={0} role="region" aria-labelledby="users-title">
+      <table className="users__table">
+        <thead>
+          <tr><th scope="col">Ime</th><th scope="col">E-mail</th><th scope="col">Uloga</th><th scope="col">Status</th></tr>
+        </thead>
+        <tbody>
+          {users.map((u) => (
+            <tr key={u.id}>
+              <th scope="row">{u.name}</th>
+              <td>{u.email}</td>
+              <td>{roleLabel(u.role)}</td>
+              <td>
+                <span className={`badge ${u.active ? 'badge--open' : 'badge--cancelled'}`}>
+                  {u.active ? 'Aktivan' : 'Neaktivan'}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }

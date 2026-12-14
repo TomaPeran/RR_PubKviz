@@ -293,3 +293,22 @@ button:disabled { opacity: .6; cursor: default; }
 }
 .field__control select[aria-invalid="true"] { border-color: #c62828; background: #fffafa; }
 .badge--category { background: #eef0fb; color: #3c3489; font-weight: 600; vertical-align: middle; }
+
+/* Administratorski pregled korisnika */
+.users { margin-top: 2rem; }
+.users__search { display: flex; flex-direction: column; gap: 6px; max-width: 520px; margin-bottom: 1rem; }
+.users__wrapper { overflow: auto; max-block-size: min(600px, 75vh); container-type: inline-size; border: 1px solid #e4ddd1; border-radius: 8px; }
+.users__wrapper:focus-visible { outline: 3px solid rgba(238, 127, 10, 0.45); outline-offset: 2px; }
+.users__table { inline-size: 100%; border-collapse: separate; border-spacing: 0; }
+.users__table th, .users__table td { text-align: left; padding: .5rem .8rem; border-bottom: 1px solid #eee5d8; }
+.users__table thead th { position: sticky; inset-block-start: 0; z-index: 1; background: #faf6ef; font-size: 13px; }
+.users__table tbody th { font-weight: 600; }
+@container (width < 560px) {
+  .users__table, .users__table tbody, .users__table tr, .users__table th, .users__table td { display: block; }
+  .users__table thead { display: none; }
+  .users__table tr { border-bottom: 1px solid #e4ddd1; padding: .4rem 0; }
+  .users__table th, .users__table td { border: 0; padding: .2rem .8rem; }
+  .users__table td:nth-child(2)::before { content: "E-mail: "; color: #777; }
+  .users__table td:nth-child(3)::before { content: "Uloga: "; color: #777; }
+  .users__table td:nth-child(4)::before { content: "Status: "; color: #777; }
+}

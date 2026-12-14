@@ -55,6 +55,7 @@ export const changePassword = (data) =>
 /** Podaci za stranice zaštićene ulogom (backend vraća 401/403 ako uloga ne odgovara). */
 export const getOrganizerPanel = () => request('/organizer/panel')
 export const getAdminPanel = () => request('/admin/panel')
+export const getAllUsers = () => request('/admin/users')
 
 /** Kvizovi (samo Organizator). */
 export const createQuiz = (data) =>

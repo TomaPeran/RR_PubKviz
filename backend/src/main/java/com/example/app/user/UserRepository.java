@@ -1,6 +1,7 @@
 
 package com.example.app.user;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -23,4 +24,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     /** Broj korisnika s danom ulogom, npr. countByRole_Name("Participant"). */
     long countByRole_Name(String roleName);
+
+    /** Svi korisnici s ulogom, po imenu – za administratorski pregled. */
+    @EntityGraph(attributePaths = "role")
+    List<User> findAllByOrderByNameAscIdAsc();
 }
