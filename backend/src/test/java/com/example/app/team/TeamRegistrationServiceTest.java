@@ -71,7 +71,7 @@ class TeamRegistrationServiceTest {
 
     private FieldErrorsException registerFails(CurrentUser user) {
         FieldErrorsException e = assertThrows(FieldErrorsException.class, () -> service.register(10L, REQUEST, user));
-        verify(registrations, never()).saveAndFlush(any());
+        verify(registrations, never()).save(any());
         return e;
     }
 
@@ -84,7 +84,7 @@ class TeamRegistrationServiceTest {
         TeamRegistrationResponse response = service.register(10L, REQUEST, LEADER);
 
         ArgumentCaptor<TeamRegistration> saved = ArgumentCaptor.forClass(TeamRegistration.class);
-        verify(registrations).saveAndFlush(saved.capture());
+        verify(registrations).save(saved.capture());
         assertSame(quiz, saved.getValue().getQuiz());
         assertEquals(20L, saved.getValue().getTeam().getId());
         assertEquals(TeamRegistration.ACTIVE, saved.getValue().getStatus());
@@ -100,14 +100,15 @@ class TeamRegistrationServiceTest {
 
     @Test
     void teamCannotRegisterTwice() {
-        when(registrations.existsByTeamIdAndQuizId(20L, 10L)).thenReturn(true);
+        when(registrations.findByTeamIdAndQuizId(20L, 10L))
+                .thenReturn(Optional.of(new TeamRegistration(mock(Team.class), quiz)));
 
         assertFailure(registerFails(LEADER), HttpStatus.CONFLICT, TeamRegistrationService.ALREADY_REGISTERED);
     }
 
     @Test
     void concurrentDuplicateIsReportedAsAlreadyRegistered() {
-        when(registrations.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("uq_registration_team_quiz"));
+        doThrow(new DataIntegrityViolationException("uq_registration_team_quiz")).when(registrations).flush();
 
         FieldErrorsException e = assertThrows(FieldErrorsException.class, () -> service.register(10L, REQUEST, LEADER));
 
@@ -162,6 +163,77 @@ class TeamRegistrationServiceTest {
                         new TeamRegistrationResponse.LedTeam(20L, "Kvizaši", true),
                         new TeamRegistrationResponse.LedTeam(21L, "Znalci", false)),
                 service.ledTeams(10L, LEADER));
+    }
+
+    /** Aktivna prijava tima 20 na kviz 10. */
+    private TeamRegistration activeRegistration() {
+        TeamRegistration registration = new TeamRegistration(mock(Team.class), quiz);
+        when(registrations.findByTeamIdAndQuizId(20L, 10L)).thenReturn(Optional.of(registration));
+        return registration;
+    }
+
+    private FieldErrorsException cancelFails(CurrentUser user) {
+        return assertThrows(FieldErrorsException.class, () -> service.cancel(10L, 20L, user));
+    }
+
+    @Test
+    void leaderCancelsRegistrationAndSpotIsFreed() {
+        TeamRegistration registration = activeRegistration();
+        AvailableQuizResponse freed = new AvailableQuizResponse(10L, "Kviz", null, quiz.getStartsAt(), "Pub",
+                Quiz.OPEN, "Organizator", 8, 0, 8, false);
+        when(availableQuizService.details(10L)).thenReturn(freed);
+
+        TeamRegistrationResponse response = service.cancel(10L, 20L, LEADER);
+
+        assertEquals(TeamRegistration.CANCELLED, registration.getStatus());
+        verify(registrations).flush();
+        assertEquals(8, response.quiz().freeSpots());
+        assertEquals("Kvizaši", response.teamName());
+    }
+
+    @Test
+    void onlyLeaderCanCancelRegistration() {
+        TeamRegistration registration = activeRegistration();
+
+        assertFailure(cancelFails(MEMBER), HttpStatus.FORBIDDEN, TeamRegistrationService.NOT_LEADER_CANCEL);
+        assertTrue(registration.isActive());
+    }
+
+    @Test
+    void registrationCannotBeCancelledAfterQuizStarted() {
+        quiz = quizStarting(OffsetDateTime.now().minusMinutes(1));
+        TeamRegistration registration = activeRegistration();
+
+        assertFailure(cancelFails(LEADER), HttpStatus.CONFLICT, TeamRegistrationService.STARTED_CANCEL);
+        assertTrue(registration.isActive());
+    }
+
+    @Test
+    void registrationOfCancelledQuizCannotBeCancelled() {
+        activeRegistration();
+        quiz.cancel();
+
+        assertFailure(cancelFails(LEADER), HttpStatus.CONFLICT, TeamRegistrationService.QUIZ_CANCELLED);
+    }
+
+    @Test
+    void cancellingWithoutActiveRegistrationIsNotFound() {
+        TeamRegistration registration = activeRegistration();
+        registration.cancel();
+
+        assertFailure(cancelFails(LEADER), HttpStatus.NOT_FOUND, TeamRegistrationService.NOT_REGISTERED);
+    }
+
+    @Test
+    void cancelledRegistrationIsReactivatedOnNewRegistration() {
+        TeamRegistration registration = activeRegistration();
+        registration.cancel();
+
+        service.register(10L, REQUEST, LEADER);
+
+        assertTrue(registration.isActive());
+        verify(registrations, never()).save(any());
+        verify(quizService).requireFreeSpot(quiz);
     }
 
     private static final CurrentUser ORGANIZER = new CurrentUser(2L, "Organizer Test", "organizer", "org@example.com", Role.ORGANIZER);
