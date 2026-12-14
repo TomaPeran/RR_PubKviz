@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getAdminPanel, getAllUsers } from '../api.js'
-import { roleLabel } from '../auth.jsx'
+import { roleLabel, useAuth } from '../auth.jsx'
+import AccountStatusCell from '../components/AccountStatusCell.jsx'
 import RoleRequestsAdmin from '../components/RoleRequestsAdmin.jsx'
 
 // Stranica samo za Administratora (pristup provjeravaju routes.jsx i backend).
@@ -44,9 +45,16 @@ function matching(users, query) {
 
 /** Tablica svih korisnika s pretragom po imenu ili e-mailu. */
 function UserDirectory() {
+  const { user: me } = useAuth()
   const [users, setUsers] = useState(null)
   const [error, setError] = useState(null)
   const [query, setQuery] = useState('')
+  const [notice, setNotice] = useState('')
+
+  function changed(updated, message) {
+    setUsers((list) => list.map((u) => (u.id === updated.id ? updated : u)))
+    setNotice(message)
+  }
 
   useEffect(() => {
     getAllUsers().then(setUsers).catch((e) => setError(e.message))
@@ -70,19 +78,23 @@ function UserDirectory() {
         </span>
       </search>
 
+      <div role="status">{notice && <p className="auth__success">{notice}</p>}</div>
       {shown.length === 0
         ? <p className="panel__note">Nijedan korisnik ne odgovara pretrazi.</p>
-        : <UserTable users={shown} />}
+        : <UserTable users={shown} myId={me.id} onChanged={changed} />}
     </div>
   )
 }
 
-function UserTable({ users }) {
+function UserTable({ users, myId, onChanged }) {
   return (
     <div className="users__wrapper" tabIndex={0} role="region" aria-labelledby="users-title">
       <table className="users__table">
         <thead>
-          <tr><th scope="col">Ime</th><th scope="col">E-mail</th><th scope="col">Uloga</th><th scope="col">Status</th></tr>
+          <tr>
+            <th scope="col">Ime</th><th scope="col">E-mail</th><th scope="col">Uloga</th><th scope="col">Status</th>
+            <th scope="col">Račun</th>
+          </tr>
         </thead>
         <tbody>
           {users.map((u) => (
@@ -95,6 +107,7 @@ function UserTable({ users }) {
                   {u.active ? 'Aktivan' : 'Neaktivan'}
                 </span>
               </td>
+              <td><AccountStatusCell user={u} isMe={u.id === myId} onChanged={onChanged} /></td>
             </tr>
           ))}
         </tbody>

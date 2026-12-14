@@ -15,6 +15,9 @@ import com.example.app.auth.FieldErrorsException;
 @Service
 public class UserService {
 
+    static final String OWN_ACCOUNT = "Ne možeš deaktivirati vlastiti račun";
+    static final String USER_NOT_FOUND = "Korisnik ne postoji";
+
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
@@ -31,6 +34,22 @@ public class UserService {
         return userRepository.findAllByOrderByNameAscIdAsc().stream()
             .map(UserSummaryResponse::from)
             .toList();
+    }
+
+    /**
+     * Administrator deaktivira ili ponovno aktivira račun. Deaktivirani se ne može prijaviti, a postojeća
+     * sesija mu prestaje vrijediti pri sljedećem zahtjevu (AccessInterceptor traži aktivnog korisnika).
+     * Vlastiti račun ne smije deaktivirati, da sustav ne ostane bez administratora koji je to napravio.
+     */
+    @Transactional
+    public UserSummaryResponse setActive(Long userId, boolean active, CurrentUser admin) {
+        if (!active && userId.equals(admin.id())) {
+            throw new FieldErrorsException(HttpStatus.CONFLICT, Map.of("form", OWN_ACCOUNT));
+        }
+        User user = userRepository.findWithRoleById(userId)
+            .orElseThrow(() -> new FieldErrorsException(HttpStatus.NOT_FOUND, Map.of("form", USER_NOT_FOUND)));
+        user.setActive(active);
+        return UserSummaryResponse.from(user);
     }
 
     @Transactional
