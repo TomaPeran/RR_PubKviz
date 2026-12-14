@@ -21,6 +21,8 @@ public class QuizService {
     static final String NOT_CANCELLABLE = "Kviz se više ne može otkazati";
     static final String NOT_YOURS_EDIT = "Možeš uređivati samo svoje kvizove";
     static final String NOT_EDITABLE = "Kviz se više ne može uređivati jer je završen, otkazan ili je već počeo";
+    static final String BELOW_REGISTERED = "Već je prijavljeno timova: %d. Maksimalan broj timova ne može biti manji od toga.";
+    public static final String FULL = "Kviz je popunjen, prijava novih timova nije moguća";
 
     private final QuizRepository quizzes;
     private final UserRepository users;
@@ -59,9 +61,26 @@ public class QuizService {
         if (!quiz.isChangeable()) {
             throw error(HttpStatus.CONFLICT, NOT_EDITABLE);
         }
+        // Kviz je zaključan (findByIdForUpdate), pa se broj prijava ne može promijeniti do kraja ove izmjene.
+        long registered = quizzes.countActiveRegistrationsForQuiz(quizId);
+        if (request.maxTeams() < registered) {
+            throw new FieldErrorsException(HttpStatus.CONFLICT,
+                    Map.of("maxTeams", BELOW_REGISTERED.formatted(registered)));
+        }
         quiz.update(request.name().trim(), description(request), request.startsAt(),
                 request.location().trim(), request.maxTeams());
         return QuizResponse.from(quiz);
+    }
+
+    /**
+     * Provjera za prijavu tima na kviz (T-21): ako je kviz popunjen, baca 409 s porukom za frontend.
+     * Kviz treba biti zaključan ({@link QuizRepository#findByIdForUpdate}) da dvije istovremene
+     * prijave ne zauzmu isto zadnje mjesto.
+     */
+    public void requireFreeSpot(Quiz quiz) {
+        if (quizzes.countActiveRegistrationsForQuiz(quiz.getId()) >= quiz.getMaxTeams()) {
+            throw error(HttpStatus.CONFLICT, FULL);
+        }
     }
 
     private static String description(CreateQuizRequest request) {
