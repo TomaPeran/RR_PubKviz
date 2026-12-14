@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getQuiz, updateQuiz, ApiError } from '../api.js'
+import { getQuiz, getAvailableQuiz, updateQuiz, ApiError } from '../api.js'
 import { Link, navigate, useLocation } from '../router.jsx'
 import { isQuizEditable } from '../quiz.js'
 import QuizForm, { quizToValues } from '../components/QuizForm.jsx'
@@ -9,6 +9,7 @@ export default function EditQuizPage() {
   const { search } = useLocation()
   const quizId = new URLSearchParams(search).get('quiz')
   const [quiz, setQuiz] = useState(null)
+  const [registeredTeams, setRegisteredTeams] = useState(0)
   const [error, setError] = useState(null)
 
   useEffect(() => {
@@ -18,6 +19,8 @@ export default function EditQuizPage() {
       setError('Kviz ne postoji')
       return
     }
+    // Broj prijavljenih timova (maksimum se ne smije smanjiti ispod njega); backend to svejedno provjerava.
+    getAvailableQuiz(quizId).then((q) => setRegisteredTeams(q.registeredTeams)).catch(() => {})
     getQuiz(quizId)
       .then(setQuiz)
       .catch((err) => setError(err instanceof ApiError && err.fieldErrors.form
@@ -45,7 +48,8 @@ export default function EditQuizPage() {
   return (
     <section>
       <h1>Uredi kviz</h1>
-      <QuizForm initial={quizToValues(quiz)} submitLabel="Spremi izmjene" onSubmit={onSubmit} />
+      <QuizForm initial={quizToValues(quiz)} submitLabel="Spremi izmjene" onSubmit={onSubmit}
+                registeredTeams={registeredTeams} />
     </section>
   )
 }

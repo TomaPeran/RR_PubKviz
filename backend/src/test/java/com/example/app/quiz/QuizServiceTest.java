@@ -249,4 +249,42 @@ class QuizServiceTest {
 
         verify(quizzes).finishStarted(any(OffsetDateTime.class));
     }
+
+    // ---- broj timova ----
+
+    @Test
+    void maxTeamsCannotBeReducedBelowRegisteredTeams() {
+        Quiz quiz = existingQuiz();
+        when(quizzes.countActiveRegistrationsForQuiz(10L)).thenReturn(25L);
+
+        FieldErrorsException e = assertThrows(FieldErrorsException.class, () -> service.update(10L, edited(), ORGANIZER));
+
+        assertEquals(HttpStatus.CONFLICT, e.getStatus());
+        assertEquals(java.util.Map.of("maxTeams", QuizService.BELOW_REGISTERED.formatted(25L)), e.getErrors());
+        assertEquals("Kviz", quiz.getName());
+    }
+
+    @Test
+    void maxTeamsCanBeReducedDownToExactlyRegisteredTeams() {
+        Quiz quiz = existingQuiz();
+        when(quizzes.countActiveRegistrationsForQuiz(10L)).thenReturn(20L);
+
+        service.update(10L, edited(), ORGANIZER);
+
+        assertEquals(20L, quiz.getMaxTeams());
+    }
+
+    @Test
+    void fullQuizRejectsNewRegistrations() {
+        Quiz quiz = spy(new Quiz(organizerEntity, "Kviz", null, NEXT_WEEK, "Pub", 3));
+        doReturn(10L).when(quiz).getId();
+
+        when(quizzes.countActiveRegistrationsForQuiz(10L)).thenReturn(2L);
+        assertDoesNotThrow(() -> service.requireFreeSpot(quiz));
+
+        when(quizzes.countActiveRegistrationsForQuiz(10L)).thenReturn(3L);
+        FieldErrorsException e = assertThrows(FieldErrorsException.class, () -> service.requireFreeSpot(quiz));
+        assertEquals(HttpStatus.CONFLICT, e.getStatus());
+        assertEquals(java.util.Map.of("form", QuizService.FULL), e.getErrors());
+    }
 }

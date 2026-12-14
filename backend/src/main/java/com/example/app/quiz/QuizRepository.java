@@ -43,4 +43,9 @@ public interface QuizRepository extends JpaRepository<Quiz, Long> {
     @Query(value = "select quiz_id, count(*) from team_registration "
             + "where status = 'active' and quiz_id in (:ids) group by quiz_id", nativeQuery = true)
     List<Object[]> countActiveRegistrations(@Param("ids") Collection<Long> ids);
+
+    /** Broj aktivnih prijava timova na jedan kviz (otkazane prijave se ne broje). */
+    @Query(value = "select count(*) from team_registration where quiz_id = :id and status = 'active'",
+            nativeQuery = true)
+    long countActiveRegistrationsForQuiz(@Param("id") Long quizId);
 }
