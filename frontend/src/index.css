@@ -315,3 +315,16 @@ button:disabled { opacity: .6; cursor: default; }
   .users__table td:nth-child(3)::before { content: "Uloga: "; color: #777; }
   .users__table td:nth-child(4)::before { content: "Status: "; color: #777; }
 }
+
+/* Zahtjevi za ulogu organizatora */
+.badge--request-pending { background: #fff1e0; color: #8a4500; }
+.badge--request-approved { background: #edf7ee; color: #2e6b32; }
+.badge--request-rejected { background: #fdecea; color: #a12a1f; }
+.role-request__status { margin: 0; }
+.role-requests__actions { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+@container (width < 560px) {
+  .role-requests__table td:nth-child(2)::before { content: "E-mail: "; color: #777; }
+  .role-requests__table td:nth-child(3)::before { content: "Poslano: "; color: #777; }
+  .role-requests__table td:nth-child(4)::before { content: "Status: "; color: #777; }
+  .role-requests__table td:nth-child(5)::before { content: none; }
+}

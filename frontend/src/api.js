@@ -57,6 +57,13 @@ export const getOrganizerPanel = () => request('/organizer/panel')
 export const getAdminPanel = () => request('/admin/panel')
 export const getAllUsers = () => request('/admin/users')
 
+/** Zahtjevi za ulogu organizatora: sudionik šalje, administrator odlučuje. getMyRoleRequest vraća null ako ga nema. */
+export const getMyRoleRequest = () => request('/role-requests/me')
+export const sendRoleRequest = () => request('/role-requests', { method: 'POST' })
+export const getRoleRequests = () => request('/admin/role-requests')
+export const approveRoleRequest = (id) => request(`/admin/role-requests/${id}/approve`, { method: 'POST' })
+export const rejectRoleRequest = (id) => request(`/admin/role-requests/${id}/reject`, { method: 'POST' })
+
 /** Kvizovi (samo Organizator). */
 export const createQuiz = (data) =>
   request('/quizzes', { method: 'POST', body: JSON.stringify(data) })
