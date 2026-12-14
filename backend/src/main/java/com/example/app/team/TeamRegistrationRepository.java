@@ -1,10 +1,12 @@
 package com.example.app.team;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface TeamRegistrationRepository extends JpaRepository<TeamRegistration, Long> {
 
@@ -14,4 +16,11 @@ public interface TeamRegistrationRepository extends JpaRepository<TeamRegistrati
     /** Id-jevi timova koje korisnik vodi, a već su prijavljeni na kviz. */
     @Query("select r.team.id from TeamRegistration r where r.quiz.id = :quizId and r.team.leader.id = :userId")
     List<Long> findTeamIdsLedByUserForQuiz(@Param("quizId") Long quizId, @Param("userId") Long userId);
+
+    /** Prijave na kviz u danom statusu, zajedno s timom, po nazivu tima. */
+    @EntityGraph(attributePaths = "team")
+    List<TeamRegistration> findByQuizIdAndStatusOrderByTeamNameAsc(Long quizId, String status);
+
+    @EntityGraph(attributePaths = "team")
+    Optional<TeamRegistration> findByIdAndQuizIdAndStatus(Long id, Long quizId, String status);
 }

@@ -138,7 +138,26 @@ button:disabled { opacity: .6; cursor: default; }
 .quiz-details__facts dt { color: #7d726a; font-size: 14px; }
 .quiz-details__facts dd { margin: 0; font-weight: 600; }
 .quiz-details__desc { margin: 0; padding: 12px 14px; background: #faf8f4; border-radius: 10px; white-space: pre-line; }
-.quiz-register { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border: 1px solid #eadfd3; border-radius: 14px; background: #fff; }
+/* Evidencija bodova */
+.scores { display: flex; flex-direction: column; gap: 14px; }
+.scores h1, .scores p { margin: 0; }
+.score-table__wrap { overflow: auto; max-inline-size: 100%; max-block-size: min(70vh, 640px); border: 1px solid #eadfd3; border-radius: 12px; background: #fff; }
+.score-table__wrap:focus-visible { outline: 2px solid #ee7f0a; outline-offset: 2px; }
+.score-table { border-collapse: separate; border-spacing: 0; min-inline-size: 100%; }
+.score-table caption { caption-side: top; text-align: start; padding: 10px 12px; font-weight: 600; color: #7d726a; }
+.score-table th, .score-table td { padding: 6px 10px; border-block-end: 1px solid #f0e8df; text-align: center; white-space: nowrap; }
+.score-table thead th { position: sticky; inset-block-start: 0; z-index: 2; background: #17100a; color: #fff; font-size: 13px; }
+.score-table tbody th { position: sticky; inset-inline-start: 0; z-index: 1; background: #faf8f4; text-align: start; max-inline-size: 14rem; overflow: hidden; text-overflow: ellipsis; }
+.score-table thead th:first-child { inset-inline-start: 0; z-index: 3; text-align: start; }
+.score-table__total { font-weight: 800; color: #b35f05; background: #fff7ee; }
+.score-table thead .score-table__total { background: #ee7f0a; color: #17100a; }
+.score-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.score-cell input { inline-size: 5.5rem; padding: 6px 8px; border: 1px solid #d9cbbd; border-radius: 8px; font: inherit; text-align: end; }
+.score-cell input:focus { border-color: #ee7f0a; outline: none; box-shadow: 0 0 0 3px rgba(238, 127, 10, 0.18); }
+.score-cell input:user-invalid, .score-cell input[aria-invalid="true"] { border-color: #c62828; background: #fffafa; }
+.score-cell input:read-only { opacity: .6; }
+.score-cell__error { max-inline-size: 9rem; white-space: normal; font-size: 11px; color: #c62828; }
+.quiz-register {display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border: 1px solid #eadfd3; border-radius: 14px; background: #fff; }
 .quiz-register h2 { margin: 0; font-size: 1.1rem; }
 .quiz-register p { margin: 0; }
 

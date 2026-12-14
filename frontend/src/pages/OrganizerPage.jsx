@@ -98,6 +98,11 @@ export default function OrganizerPage() {
                 <Link to={`/quizzes/play?quiz=${q.id}`} className="btn btn--small btn--ghost">
                   Prikaz pitanja
                 </Link>
+                {q.status !== 'cancelled' && (
+                  <Link to={`/organizer/quizzes/scores?quiz=${q.id}`} className="btn btn--small btn--ghost">
+                    Bodovi
+                  </Link>
+                )}
                 {isQuizEditable(q) && (
                   <button type="button" className="btn btn--small btn--outline-danger" onClick={() => openCancel(q)}>
                     Otkaži kviz
