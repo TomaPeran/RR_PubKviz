@@ -66,6 +66,10 @@ export const updateQuiz = (id, data) =>
 export const cancelQuiz = (id) => request(`/quizzes/${id}/cancel`, { method: 'POST' })
 /** Pokreće kviz (status in_progress, prijave se zatvaraju); odgovor je ažurirani kviz. */
 export const startQuiz = (id) => request(`/quizzes/${id}/start`, { method: 'POST' })
+/** Završava kviz u tijeku (status finished, bodovi se zaključavaju); odgovor je ažurirani kviz. */
+export const finishQuiz = (id) => request(`/quizzes/${id}/finish`, { method: 'POST' })
+/** Konačni poredak završenog kviza: { quizId, quizName, places: [{ rank, teamName, total }] }. */
+export const getStandings = (quizId) => request(`/quizzes/${quizId}/scores/standings`)
 
 /** Dostupni kvizovi (svaki prijavljeni korisnik): nadolazeći, otvoreni, sa slobodnim mjestima. */
 export const getAvailableQuizzes = () => request('/quizzes/available')

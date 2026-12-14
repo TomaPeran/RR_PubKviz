@@ -2,6 +2,7 @@ import HomePage from './pages/HomePage.jsx'
 import QuizzesPage from './pages/QuizzesPage.jsx'
 import QuizDetailsPage from './pages/QuizDetailsPage.jsx'
 import QuizPlayPage from './pages/QuizPlayPage.jsx'
+import StandingsPage from './pages/StandingsPage.jsx'
 import UserPage from './pages/UserPage.jsx'
 import OrganizerPage from './pages/OrganizerPage.jsx'
 import CreateQuizPage from './pages/CreateQuizPage.jsx'
@@ -29,6 +30,7 @@ export const ROUTES = [
   { path: '/quizzes', element: <QuizzesPage />, roles: [] },
   { path: '/quizzes/details', element: <QuizDetailsPage />, roles: [] },
   { path: '/quizzes/play', element: <QuizPlayPage />, roles: [] },
+  { path: '/quizzes/standings', element: <StandingsPage />, roles: [] },
   { path: '/organizer', element: <OrganizerPage />, roles: ['Organizer'] },
   { path: '/organizer/quizzes/new', element: <CreateQuizPage />, roles: ['Organizer'] },
   { path: '/organizer/quizzes/edit', element: <EditQuizPage />, roles: ['Organizer'] },
