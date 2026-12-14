@@ -39,9 +39,12 @@ export default function ScoresPage() {
   }
   if (!sheet) return <p className="panel__note">Učitavam…</p>
 
-  const onSaved = (row, question) => {
-    setSheet((s) => ({ ...s, teams: s.teams.map((t) => (t.registrationId === row.registrationId ? row : t)) }))
-    setNotice(`Spremljeno: ${row.teamName}, pitanje ${question.position}. Ukupno ${formatPoints(row.total)}.`)
+  // Backend vraća cijelu tablicu, jer novi bodovi jednog tima mogu promijeniti mjesto i drugim timovima.
+  const onSaved = (updated, team, question) => {
+    setSheet(updated)
+    const row = updated.teams.find((t) => t.registrationId === team.registrationId)
+    setNotice(`Spremljeno: ${row.teamName}, pitanje ${question.position}. `
+      + `Ukupno ${formatPoints(row.total)}, trenutno ${row.rank}. mjesto.`)
   }
 
   return (
@@ -89,6 +92,7 @@ function ScoreTable({ sheet, quizId, onSaved }) {
               <th key={q.id} scope="col" title={q.text}>P{q.position}</th>
             ))}
             <th scope="col" className="score-table__total">Ukupno</th>
+            <th scope="col" className="score-table__rank">Mjesto</th>
           </tr>
         </thead>
         <tbody>
@@ -101,6 +105,7 @@ function ScoreTable({ sheet, quizId, onSaved }) {
                 </td>
               ))}
               <td className="score-table__total">{formatPoints(team.total)}</td>
+              <td className="score-table__rank">{team.rank}.</td>
             </tr>
           ))}
         </tbody>
@@ -132,7 +137,7 @@ function ScoreCell({ quizId, team, question, readOnly, onSaved }) {
     }
     setBusy(true)
     try {
-      onSaved(await saveScore(quizId, team.registrationId, question.id, Number(input.value)), question)
+      onSaved(await saveScore(quizId, team.registrationId, question.id, Number(input.value)), team, question)
       setError(null)
     } catch (err) {
       setError(formError(err, 'Spremanje nije uspjelo. Pokušaj ponovno.'))
