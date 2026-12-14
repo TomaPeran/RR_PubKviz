@@ -17,6 +17,7 @@ import java.util.Optional;
 
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /** Popis svih korisnika vidi samo administrator. */
@@ -60,6 +61,23 @@ class AdminUserControllerTest {
                 .andExpect(jsonPath("$[0].role").value(Role.PARTICIPANT))
                 .andExpect(jsonPath("$[0].active").value(false))
                 .andExpect(jsonPath("$[0].passwordHash").doesNotExist());
+    }
+
+    @Test
+    void adminDeactivatesAndActivates() throws Exception {
+        mvc.perform(post("/api/admin/users/3/deactivate").session(sessionFor(1))).andExpect(status().isOk());
+        mvc.perform(post("/api/admin/users/3/activate").session(sessionFor(1))).andExpect(status().isOk());
+
+        verify(userService).setActive(3L, false, ADMIN);
+        verify(userService).setActive(3L, true, ADMIN);
+    }
+
+    @Test
+    void onlyAdminMayChangeAccountStatus() throws Exception {
+        mvc.perform(post("/api/admin/users/3/deactivate")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/admin/users/3/deactivate").session(sessionFor(2))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/admin/users/2/activate").session(sessionFor(3))).andExpect(status().isForbidden());
+        verifyNoInteractions(userService);
     }
 
     @Test
