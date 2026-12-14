@@ -119,6 +119,8 @@ button:disabled { opacity: .6; cursor: default; }
 .badge { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #eee; color: #555; white-space: nowrap; }
 .badge--open { background: #edf7ee; color: #2e6b32; }
 .badge--cancelled { background: #fdecea; color: #a12a1f; }
+.badge--in_progress { background: #fff1e0; color: #8a4500; }
+.badge--closed { background: #ececec; color: #4a4a4a; }
 
 .status { text-align: center; padding: 2rem 0; }
 .status__code { font-size: 3rem; font-weight: 800; color: #ee7f0a; margin: 0; }

@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.Map;
 import java.util.Optional;
@@ -242,12 +243,96 @@ class QuizServiceTest {
     }
 
     @Test
-    void startedQuizzesAreFinishedAndCountIsReturned() {
-        when(quizzes.finishStarted(any(OffsetDateTime.class))).thenReturn(3);
+    void quizzesNotStartedWithinGraceAreClosedAndCountIsReturned() {
+        when(quizzes.closeNotStarted(any(OffsetDateTime.class))).thenReturn(3);
 
-        assertEquals(3, service.finishStartedQuizzes());
+        assertEquals(3, service.closeUnstartedQuizzes());
 
-        verify(quizzes).finishStarted(any(OffsetDateTime.class));
+        ArgumentCaptor<OffsetDateTime> deadline = ArgumentCaptor.forClass(OffsetDateTime.class);
+        verify(quizzes).closeNotStarted(deadline.capture());
+        OffsetDateTime expected = OffsetDateTime.now().minusMinutes(30);
+        assertTrue(Math.abs(Duration.between(expected, deadline.getValue()).toSeconds()) < 5,
+                "rok je 30 minuta nakon zakazanog početka");
+    }
+
+    // ---- pokretanje kviza ----
+
+    private static final CurrentUser OTHER_ORGANIZER = new CurrentUser(5L, "Drugi", "drugi", "drugi@example.com", Role.ORGANIZER);
+
+    /** Kviz id 10 zakazan za startsAt, s danim brojem pitanja i prijavljenih timova. */
+    private Quiz startableQuiz(OffsetDateTime startsAt, long questions, long teams) {
+        Quiz quiz = stored(new Quiz(organizerEntity, "Kviz", null, startsAt, "Pub", 8));
+        when(quizzes.countQuestions(10L)).thenReturn(questions);
+        when(quizzes.countActiveRegistrationsForQuiz(10L)).thenReturn(teams);
+        return quiz;
+    }
+
+    private void assertStartFails(CurrentUser user, HttpStatus status, String message) {
+        FieldErrorsException e = assertThrows(FieldErrorsException.class, () -> service.start(10L, user));
+        assertEquals(status, e.getStatus());
+        assertEquals(Map.of("form", message), e.getErrors());
+    }
+
+    @Test
+    void organizerStartsQuizAndRegistrationsClose() {
+        Quiz quiz = startableQuiz(NEXT_WEEK, 5, 2);
+
+        QuizResponse response = service.start(10L, ORGANIZER);
+
+        assertEquals(Quiz.IN_PROGRESS, quiz.getStatus());
+        assertEquals("in_progress", response.status());
+        assertFalse(quiz.isChangeable(), "pokrenut kviz ne prima nove prijave");
+    }
+
+    @Test
+    void quizCanStartWithinThirtyMinutesAfterScheduledTime() {
+        Quiz quiz = startableQuiz(OffsetDateTime.now().minusMinutes(29), 1, 1);
+
+        service.start(10L, ORGANIZER);
+
+        assertEquals(Quiz.IN_PROGRESS, quiz.getStatus());
+    }
+
+    @Test
+    void quizCannotStartMoreThanThirtyMinutesLate() {
+        Quiz quiz = startableQuiz(OffsetDateTime.now().minusMinutes(31), 1, 1);
+
+        assertStartFails(ORGANIZER, HttpStatus.CONFLICT, QuizService.START_EXPIRED);
+        assertEquals(Quiz.OPEN, quiz.getStatus());
+    }
+
+    @Test
+    void onlyOwnerCanStartQuiz() {
+        Quiz quiz = startableQuiz(NEXT_WEEK, 1, 1);
+
+        assertStartFails(OTHER_ORGANIZER, HttpStatus.FORBIDDEN, QuizService.NOT_YOURS_START);
+        assertEquals(Quiz.OPEN, quiz.getStatus());
+    }
+
+    @Test
+    void quizWithoutQuestionsCannotStart() {
+        Quiz quiz = startableQuiz(NEXT_WEEK, 0, 3);
+
+        assertStartFails(ORGANIZER, HttpStatus.CONFLICT, QuizService.NO_QUESTIONS);
+        assertEquals(Quiz.OPEN, quiz.getStatus());
+    }
+
+    @Test
+    void quizWithoutRegisteredTeamsCannotStart() {
+        Quiz quiz = startableQuiz(NEXT_WEEK, 4, 0);
+
+        assertStartFails(ORGANIZER, HttpStatus.CONFLICT, QuizService.NO_TEAMS);
+        assertEquals(Quiz.OPEN, quiz.getStatus());
+    }
+
+    @Test
+    void cancelledOrAlreadyStartedQuizCannotStart() {
+        Quiz started = startableQuiz(NEXT_WEEK, 1, 1);
+        started.start();
+        assertStartFails(ORGANIZER, HttpStatus.CONFLICT, QuizService.ALREADY_STARTED);
+
+        startableQuiz(NEXT_WEEK, 1, 1).cancel();
+        assertStartFails(ORGANIZER, HttpStatus.CONFLICT, QuizService.ALREADY_CANCELLED);
     }
 
     // ---- broj timova ----

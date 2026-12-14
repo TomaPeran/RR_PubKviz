@@ -5,15 +5,26 @@ const STATUS_LABELS = {
   in_progress: 'U tijeku',
   finished: 'Završen',
   cancelled: 'Otkazan',
+  closed: 'Zatvoren',
 }
+
+/** Koliko nakon zakazanog početka organizator još smije pokrenuti kviz (Quiz.START_GRACE na backendu). */
+const START_GRACE_MS = 30 * 60 * 1000
 
 export const quizStatusLabel = (status) => STATUS_LABELS[status] ?? status
 
 /**
  * Smiju li se kviz i njegova pitanja još mijenjati. Isto pravilo kao Quiz.isChangeable na backendu:
- * samo otvoren kviz koji još nije počeo (zakazani posao mu status mijenja tek do minutu nakon početka).
+ * samo otvoren kviz kojem zakazani početak još nije prošao.
  */
 export const isQuizEditable = (quiz) => quiz.status === 'open' && new Date(quiz.startsAt) > new Date()
+
+/** Smije li organizator pokrenuti kviz: otvoren je i od zakazanog početka nije prošlo više od 30 minuta. */
+export const isQuizStartable = (quiz) =>
+  quiz.status === 'open' && Date.now() <= new Date(quiz.startsAt).getTime() + START_GRACE_MS
+
+/** Je li kviz pokrenut (pitanja se tada prikazuju sudionicima). */
+export const isQuizStarted = (quiz) => quiz.status === 'in_progress' || quiz.status === 'finished'
 
 /** Npr. "7 od 10 mjesta slobodno" (polja freeSpots i maxTeams s backenda). */
 export const freeSpotsLabel = (quiz) => `${quiz.freeSpots} od ${quiz.maxTeams} mjesta slobodno`

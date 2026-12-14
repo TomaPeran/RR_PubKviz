@@ -27,6 +27,7 @@ public class ScoreService {
     static final String QUIZ_NOT_FOUND = "Kviz ne postoji";
     static final String NOT_YOURS = "Možeš bodovati samo svoje kvizove";
     static final String CANCELLED = "Kviz je otkazan, bodovi se ne mogu unositi";
+    static final String CLOSED = "Kviz nije pokrenut u roku i zatvoren je, bodovi se ne mogu unositi";
     static final String NOT_REGISTERED = "Tim nije prijavljen na ovaj kviz";
     static final String NO_SUCH_QUESTION = "Pitanje ne postoji na ovom kvizu";
 
@@ -69,6 +70,7 @@ public class ScoreService {
     public ScoreSheetResponse.TeamRow save(Long quizId, ScoreRequest request, CurrentUser organizer) {
         Quiz quiz = ownedQuiz(quizzes.findByIdForUpdate(quizId), organizer);
         if (Quiz.CANCELLED.equals(quiz.getStatus())) throw error(HttpStatus.CONFLICT, CANCELLED);
+        if (Quiz.CLOSED.equals(quiz.getStatus())) throw error(HttpStatus.CONFLICT, CLOSED);
         TeamRegistration registration = registrations
                 .findByIdAndQuizIdAndStatus(request.registrationId(), quizId, TeamRegistration.ACTIVE)
                 .orElseThrow(() -> error(HttpStatus.NOT_FOUND, NOT_REGISTERED));

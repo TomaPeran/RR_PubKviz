@@ -64,6 +64,8 @@ export const getQuiz = (id) => request(`/quizzes/${id}`)
 export const updateQuiz = (id, data) =>
   request(`/quizzes/${id}`, { method: 'PUT', body: JSON.stringify(data) })
 export const cancelQuiz = (id) => request(`/quizzes/${id}/cancel`, { method: 'POST' })
+/** Pokreće kviz (status in_progress, prijave se zatvaraju); odgovor je ažurirani kviz. */
+export const startQuiz = (id) => request(`/quizzes/${id}/start`, { method: 'POST' })
 
 /** Dostupni kvizovi (svaki prijavljeni korisnik): nadolazeći, otvoreni, sa slobodnim mjestima. */
 export const getAvailableQuizzes = () => request('/quizzes/available')
