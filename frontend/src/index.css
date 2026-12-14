@@ -121,6 +121,7 @@ button:disabled { opacity: .6; cursor: default; }
 .badge--cancelled { background: #fdecea; color: #a12a1f; }
 .badge--in_progress { background: #fff1e0; color: #8a4500; }
 .badge--closed { background: #ececec; color: #4a4a4a; }
+.badge--finished { background: #e8eefc; color: #26408b; }
 
 .status { text-align: center; padding: 2rem 0; }
 .status__code { font-size: 3rem; font-weight: 800; color: #ee7f0a; margin: 0; }
@@ -153,6 +154,11 @@ button:disabled { opacity: .6; cursor: default; }
 .standings__place--1 { border-color: #ee7f0a; background: #fff7ee; }
 .standings__place--1 .standings__rank { color: #b35f05; }
 .standings__place--2 .standings__rank, .standings__place--3 .standings__rank { color: #17100a; }
+/* Tim prijavljenog korisnika: tamni rub i lijeva traka u boji aplikacije, uz oznaku "Tvoj tim" (ne samo boja). */
+.standings__place--mine { border: 2px solid #17100a; box-shadow: inset 6px 0 0 #ee7f0a; }
+.standings__mine { margin-inline-start: 10px; background: #17100a; color: #fff; vertical-align: middle; }
+.results { display: flex; flex-direction: column; gap: 14px; }
+.results h1, .results p { margin: 0; }
 
 /* Prijavljeni timovi */
 .registered-teams { display: flex; flex-direction: column; gap: 14px; }
