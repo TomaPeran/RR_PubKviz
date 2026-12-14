@@ -138,6 +138,9 @@ button:disabled { opacity: .6; cursor: default; }
 .quiz-details__facts dt { color: #7d726a; font-size: 14px; }
 .quiz-details__facts dd { margin: 0; font-weight: 600; }
 .quiz-details__desc { margin: 0; padding: 12px 14px; background: #faf8f4; border-radius: 10px; white-space: pre-line; }
+.quiz-register { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border: 1px solid #eadfd3; border-radius: 14px; background: #fff; }
+.quiz-register h2 { margin: 0; font-size: 1.1rem; }
+.quiz-register p { margin: 0; }
 
 /* Prikaz pitanja tijekom kviza */
 .quiz-play { display: flex; flex-direction: column; gap: 16px; }

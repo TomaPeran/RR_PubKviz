@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 import { getAvailableQuiz, ApiError } from '../api.js'
 import { Link, useLocation } from '../router.jsx'
-import { formatQuizDate, freeSpotsLabel, quizStatusLabel } from '../quiz.js'
+import { useAuth } from '../auth.jsx'
+import RegisterTeam from '../components/RegisterTeam.jsx'
+import { formatQuizDate, freeSpotsLabel, isQuizEditable, quizStatusLabel } from '../quiz.js'
 
 // Detalji kviza (T-19). Kviz se bira parametrom ?quiz=<id> jer router ne podržava parametre u putanji.
 export default function QuizDetailsPage() {
   const { search } = useLocation()
+  const { user } = useAuth()
   const quizId = new URLSearchParams(search).get('quiz')
   const [quiz, setQuiz] = useState(null)
   const [error, setError] = useState(null)
@@ -57,11 +60,7 @@ export default function QuizDetailsPage() {
 
       {quiz.description && <p className="quiz-details__desc">{quiz.description}</p>}
 
-      <p className="panel__note">
-        {open
-          ? 'Prijava tima na kviz bit će dostupna uskoro.'
-          : 'Na ovaj kviz više se ne mogu prijavljivati timovi.'}
-      </p>
+      <Registration quiz={quiz} role={user.role} onRegistered={setQuiz} />
 
       {started && (
         <p><Link to={`/quizzes/play?quiz=${quiz.id}`} className="btn">Prikaži pitanja</Link></p>
@@ -70,4 +69,15 @@ export default function QuizDetailsPage() {
       <Link to="/quizzes" className="link">← Dostupni kvizovi</Link>
     </section>
   )
+}
+
+// Prijava je moguća dok je kviz otvoren i nije počeo (isto pravilo provjerava backend).
+function Registration({ quiz, role, onRegistered }) {
+  if (!isQuizEditable(quiz)) {
+    return <p className="panel__note">Na ovaj kviz više se ne mogu prijavljivati timovi.</p>
+  }
+  if (role !== 'Participant') {
+    return <p className="panel__note">Timove na kviz prijavljuju sudionici koji su voditelji tima.</p>
+  }
+  return <RegisterTeam quiz={quiz} onRegistered={onRegistered} />
 }
