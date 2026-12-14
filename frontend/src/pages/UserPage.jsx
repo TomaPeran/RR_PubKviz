@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAuth, roleLabel } from '../auth.jsx'
 import { updateProfile, changePassword } from '../api.js'
 import Field from '../components/Field.jsx'
+import OrganizerRequestCard from '../components/OrganizerRequestCard.jsx'
 
 /** Npr. "Ana Horvat" → "AH". */
 const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('')
@@ -157,6 +158,8 @@ export default function UserPage() {
           <button type="submit" className="btn">Promijeni lozinku</button>
         </div>
       </form>
+
+      <OrganizerRequestCard />
     </section>
   )
 }
