@@ -22,7 +22,12 @@ public class QuizService {
     static final String NOT_YOURS_EDIT = "Možeš uređivati samo svoje kvizove";
     static final String NOT_EDITABLE = "Kviz se više ne može uređivati jer je završen, otkazan ili je već počeo";
     static final String BELOW_REGISTERED = "Već je prijavljeno timova: %d. Maksimalan broj timova ne može biti manji od toga.";
-    public static final String FULL = "Kviz je popunjen, prijava novih timova nije moguća";
+    static final String NOT_YOURS_START = "Kviz može pokrenuti samo organizator koji ga je kreirao";
+    static final String ALREADY_STARTED = "Kviz je već pokrenut";
+    static final String START_EXPIRED = "Kviz se više ne može pokrenuti: rok je 30 minuta nakon zakazanog početka";
+    static final String NO_QUESTIONS = "Kviz se ne može pokrenuti jer nema nijedno pitanje";
+    static final String NO_TEAMS = "Kviz se ne može pokrenuti jer na njega nije prijavljen nijedan tim";
+    public static final String FULL ="Kviz je popunjen, prijava novih timova nije moguća";
 
     private final QuizRepository quizzes;
     private final UserRepository users;
@@ -128,11 +133,29 @@ public class QuizService {
     }
 
     /**
-     * Kad vrijeme početka kviza prođe, prijave se zatvaraju i kviz prelazi iz "open" u "finished".
+     * Pokreće kviz: status "in_progress", čime se zatvaraju i prijave timova. Smije samo organizator koji ga je
+     * kreirao, dok je kviz otvoren i najkasnije {@link Quiz#START_GRACE} nakon zakazanog početka,
+     * i samo ako kviz ima barem jedno pitanje i barem jedan prijavljeni tim; inače 404 / 403 / 409.
+     */
+    @Transactional
+    public QuizResponse start(Long quizId, CurrentUser organizer) {
+        // Zaključano kao i kod prijave tima, da se tim ne prijavi dok se kviz pokreće.
+        Quiz quiz = ownedQuiz(quizzes.findByIdForUpdate(quizId), organizer, NOT_YOURS_START);
+        if (Quiz.CANCELLED.equals(quiz.getStatus())) throw error(HttpStatus.CONFLICT, ALREADY_CANCELLED);
+        if (Quiz.IN_PROGRESS.equals(quiz.getStatus())) throw error(HttpStatus.CONFLICT, ALREADY_STARTED);
+        if (!quiz.isStartable()) throw error(HttpStatus.CONFLICT, START_EXPIRED);
+        if (quizzes.countQuestions(quizId) == 0) throw error(HttpStatus.CONFLICT, NO_QUESTIONS);
+        if (quizzes.countActiveRegistrationsForQuiz(quizId) == 0) throw error(HttpStatus.CONFLICT, NO_TEAMS);
+        quiz.start();
+        return QuizResponse.from(quiz);
+    }
+
+    /**
+     * Kviz koji organizator ne pokrene do {@link Quiz#START_GRACE} nakon zakazanog početka prelazi u "closed".
      * Poziva ga {@link QuizStatusScheduler} svake minute. Vraća broj promijenjenih kvizova.
      */
     @Transactional
-    public int finishStartedQuizzes() {
-        return quizzes.finishStarted(OffsetDateTime.now());
+    public int closeUnstartedQuizzes() {
+        return quizzes.closeNotStarted(OffsetDateTime.now().minus(Quiz.START_GRACE));
     }
 }

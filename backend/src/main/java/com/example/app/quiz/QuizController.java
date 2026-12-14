@@ -56,4 +56,11 @@ public class QuizController {
     public QuizResponse cancel(@PathVariable Long id, HttpServletRequest http) {
         return quizService.cancel(id, AccessInterceptor.currentUser(http));
     }
+
+    /** Pokretanje kviza – samo organizator koji ga je kreirao; uvjete provjerava QuizService. */
+    @PostMapping("/{id}/start")
+    @RequireRole(Role.ORGANIZER)
+    public QuizResponse start(@PathVariable Long id, HttpServletRequest http) {
+        return quizService.start(id, AccessInterceptor.currentUser(http));
+    }
 }

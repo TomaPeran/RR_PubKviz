@@ -22,11 +22,18 @@ public interface QuizRepository extends JpaRepository<Quiz, Long> {
     @Query("select q from Quiz q where q.id = :id")
     Optional<Quiz> findByIdForUpdate(@Param("id") Long id);
 
-    /** Svim otvorenim kvizovima kojima je vrijeme početka prošlo postavlja status "finished". Vraća broj promijenjenih. */
+    /**
+     * Otvorenim kvizovima koji nisu pokrenuti, a zakazani početak im je prije :deadline, postavlja status "closed".
+     * Vraća broj promijenjenih. Kviz koji se upravo pokreće drži zaključan redak, pa ga ovaj upit nakon toga preskoči.
+     */
     @Modifying
-    @Query("update Quiz q set q.status = '" + Quiz.FINISHED + "' "
-            + "where q.status = '" + Quiz.OPEN + "' and q.startsAt <= :now")
-    int finishStarted(@Param("now") OffsetDateTime now);
+    @Query("update Quiz q set q.status = '" + Quiz.CLOSED + "' "
+            + "where q.status = '" + Quiz.OPEN + "' and q.startsAt < :deadline")
+    int closeNotStarted(@Param("deadline") OffsetDateTime deadline);
+
+    /** Broj pitanja kviza. */
+    @Query("select count(q) from Question q where q.quiz.id = :quizId")
+    long countQuestions(@Param("quizId") Long quizId);
 
     /** Nadolazeći kvizovi otvoreni za prijave (dakle ne otkazani ni završeni), najbliži prvi. */
     @EntityGraph(attributePaths = "organizer")

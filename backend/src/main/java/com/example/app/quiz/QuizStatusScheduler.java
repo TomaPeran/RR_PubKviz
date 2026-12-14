@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
-/** Periodički zatvara kvizove kojima je vrijeme početka prošlo (open -> finished). */
+/** Periodički zatvara kvizove koje organizator nije pokrenuo u roku nakon zakazanog početka (open -> closed). */
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
 public class QuizStatusScheduler {
@@ -21,10 +21,10 @@ public class QuizStatusScheduler {
 
     /** Prvi put odmah po pokretanju aplikacije (hvata kvizove koji su istekli dok je bila ugašena), zatim svake minute. */
     @Scheduled(initialDelay = 0, fixedDelay = 60_000)
-    public void finishStartedQuizzes() {
-        int changed = quizService.finishStartedQuizzes();
+    public void closeUnstartedQuizzes() {
+        int changed = quizService.closeUnstartedQuizzes();
         if (changed > 0) {
-            log.info("Završeno kvizova kojima je prošlo vrijeme početka: {}", changed);
+            log.info("Zatvoreno kvizova koji nisu pokrenuti u roku: {}", changed);
         }
     }
 }
