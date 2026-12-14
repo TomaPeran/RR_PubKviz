@@ -95,14 +95,19 @@ class ScoreServiceTest {
         return e;
     }
 
+    /** Na kviz je prijavljen samo tim "Kvizaši" (prijava 30) s danim bodovima. */
+    private void onlyTeamHas(Score... teamScores) {
+        when(registrations.findByQuizIdAndStatusOrderByTeamNameAsc(10L, TeamRegistration.ACTIVE))
+                .thenReturn(List.of(registration));
+        when(scores.findByQuizId(10L)).thenReturn(List.of(teamScores));
+    }
+
     @Test
     void newScoreIsStoredAndTotalIncludesIt() {
         when(scores.findByRegistrationIdAndQuestionId(30L, 5L)).thenReturn(Optional.empty());
-        when(scores.findByRegistrationId(30L)).thenReturn(List.of(
-                new Score(registration, q1, new BigDecimal("2")),
-                new Score(registration, q2, new BigDecimal("1.5"))));
+        onlyTeamHas(new Score(registration, q1, new BigDecimal("2")), new Score(registration, q2, new BigDecimal("1.5")));
 
-        ScoreSheetResponse.TeamRow row = service.save(10L, request("2"), ORGANIZER);
+        ScoreSheetResponse.TeamRow row = service.save(10L, request("2"), ORGANIZER).teams().get(0);
 
         ArgumentCaptor<Score> saved = ArgumentCaptor.forClass(Score.class);
         verify(scores).save(saved.capture());
@@ -118,9 +123,9 @@ class ScoreServiceTest {
     void existingScoreIsOverwritten() {
         Score existing = new Score(registration, q1, new BigDecimal("1"));
         when(scores.findByRegistrationIdAndQuestionId(30L, 5L)).thenReturn(Optional.of(existing));
-        when(scores.findByRegistrationId(30L)).thenReturn(List.of(existing));
+        onlyTeamHas(existing);
 
-        ScoreSheetResponse.TeamRow row = service.save(10L, request("0"), ORGANIZER);
+        ScoreSheetResponse.TeamRow row = service.save(10L, request("0"), ORGANIZER).teams().get(0);
 
         assertEquals(new BigDecimal("0"), existing.getPoints());
         verify(scores, never()).save(any());
@@ -177,6 +182,24 @@ class ScoreServiceTest {
         assertEquals(0, new BigDecimal("1.5").compareTo(sheet.teams().get(0).total()));
         assertEquals(0, BigDecimal.ZERO.compareTo(sheet.teams().get(1).total()));
         assertTrue(sheet.teams().get(1).points().isEmpty());
+        assertEquals(List.of(1, 2), sheet.teams().stream().map(ScoreSheetResponse.TeamRow::rank).toList());
+    }
+
+    @Test
+    void savingScoreReranksOtherTeamsButKeepsRowsByName() {
+        TeamRegistration leader = registration(31L, "Alfa");
+        when(registrations.findByQuizIdAndStatusOrderByTeamNameAsc(10L, TeamRegistration.ACTIVE))
+                .thenReturn(List.of(leader, registration));
+        when(scores.findByRegistrationIdAndQuestionId(30L, 5L)).thenReturn(Optional.empty());
+        // Nakon spremanja Kvizaši (5) prestižu Alfu (3).
+        when(scores.findByQuizId(10L)).thenReturn(List.of(
+                new Score(leader, q1, new BigDecimal("3")),
+                new Score(registration, q1, new BigDecimal("5"))));
+
+        ScoreSheetResponse sheet = service.save(10L, request("5"), ORGANIZER);
+
+        assertEquals(List.of("Alfa", "Kvizaši"), sheet.teams().stream().map(ScoreSheetResponse.TeamRow::teamName).toList());
+        assertEquals(List.of(2, 1), sheet.teams().stream().map(ScoreSheetResponse.TeamRow::rank).toList());
     }
 
     @Test

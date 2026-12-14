@@ -13,7 +13,5 @@ public interface ScoreRepository extends JpaRepository<Score, Long> {
     @Query("select s from Score s where s.registration.quiz.id = :quizId")
     List<Score> findByQuizId(@Param("quizId") Long quizId);
 
-    List<Score> findByRegistrationId(Long registrationId);
-
     Optional<Score> findByRegistrationIdAndQuestionId(Long registrationId, Long questionId);
 }
