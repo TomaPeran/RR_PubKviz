@@ -38,7 +38,7 @@ public interface QuizRepository extends JpaRepository<Quiz, Long> {
 
     /**
      * Broj aktivnih prijava timova po kvizu: redovi [quizId, broj]. Kvizovi bez prijava nisu u rezultatu.
-     * Nativni upit jer tablica team_registration još nema entitet (dolazi s prijavom tima na kviz, T-21).
+     * Nativni upit da paket quiz ne ovisi o entitetu TeamRegistration iz paketa team.
      */
     @Query(value = "select quiz_id, count(*) from team_registration "
             + "where status = 'active' and quiz_id in (:ids) group by quiz_id", nativeQuery = true)

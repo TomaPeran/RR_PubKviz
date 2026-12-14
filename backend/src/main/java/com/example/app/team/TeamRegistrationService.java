@@ -1,0 +1,83 @@
+package com.example.app.team;
+
+import com.example.app.auth.CurrentUser;
+import com.example.app.auth.FieldErrorsException;
+import com.example.app.quiz.AvailableQuizService;
+import com.example.app.quiz.Quiz;
+import com.example.app.quiz.QuizRepository;
+import com.example.app.quiz.QuizService;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Prijava tima na kviz (T-21). */
+@Service
+public class TeamRegistrationService {
+
+    static final String QUIZ_NOT_FOUND = "Kviz ne postoji";
+    static final String NOT_LEADER = "Tim na kviz može prijaviti samo njegov voditelj";
+    static final String CANCELLED = "Kviz je otkazan, prijava nije moguća";
+    static final String STARTED = "Kviz je već započeo, prijava nije moguća";
+    static final String ALREADY_REGISTERED = "Tim je već prijavljen na ovaj kviz";
+
+    private final TeamRegistrationRepository registrations;
+    private final TeamRepository teams;
+    private final QuizRepository quizzes;
+    private final QuizService quizService;
+    private final AvailableQuizService availableQuizService;
+
+    public TeamRegistrationService(TeamRegistrationRepository registrations, TeamRepository teams,
+                                   QuizRepository quizzes, QuizService quizService,
+                                   AvailableQuizService availableQuizService) {
+        this.registrations = registrations;
+        this.teams = teams;
+        this.quizzes = quizzes;
+        this.quizService = quizService;
+        this.availableQuizService = availableQuizService;
+    }
+
+    /**
+     * Voditelj prijavljuje svoj tim na otvoren kviz koji još nije počeo i ima slobodnih mjesta.
+     * Kviz je zaključan do kraja transakcije, da dvije istovremene prijave ne zauzmu isto zadnje mjesto.
+     */
+    @Transactional
+    public TeamRegistrationResponse register(Long quizId, RegisterTeamRequest request, CurrentUser user) {
+        Quiz quiz = quizzes.findByIdForUpdate(quizId)
+                .orElseThrow(() -> error(HttpStatus.NOT_FOUND, QUIZ_NOT_FOUND));
+        Team team = teams.findById(request.teamId())
+                .orElseThrow(() -> error(HttpStatus.NOT_FOUND, TeamService.NOT_FOUND));
+        if (!team.isLedBy(user.id())) throw error(HttpStatus.FORBIDDEN, NOT_LEADER);
+        if (Quiz.CANCELLED.equals(quiz.getStatus())) throw error(HttpStatus.CONFLICT, CANCELLED);
+        if (!quiz.isChangeable()) throw error(HttpStatus.CONFLICT, STARTED);
+        if (registrations.existsByTeamIdAndQuizId(team.getId(), quizId)) {
+            throw error(HttpStatus.CONFLICT, ALREADY_REGISTERED);
+        }
+        quizService.requireFreeSpot(quiz);
+        try {
+            registrations.saveAndFlush(new TeamRegistration(team, quiz));
+        } catch (DataIntegrityViolationException e) {
+            // Isti tim prijavljen istovremeno iz drugog zahtjeva (uq_registration_team_quiz).
+            throw error(HttpStatus.CONFLICT, ALREADY_REGISTERED);
+        }
+        return new TeamRegistrationResponse(team.getId(), team.getName(), availableQuizService.details(quizId));
+    }
+
+    /** Timovi koje korisnik vodi, s oznakom jesu li već prijavljeni na kviz. */
+    @Transactional(readOnly = true)
+    public List<TeamRegistrationResponse.LedTeam> ledTeams(Long quizId, CurrentUser user) {
+        Set<Long> registered = new HashSet<>(registrations.findTeamIdsLedByUserForQuiz(quizId, user.id()));
+        return teams.findLedBy(user.id()).stream()
+                .map(t -> new TeamRegistrationResponse.LedTeam(t.getId(), t.getName(), registered.contains(t.getId())))
+                .toList();
+    }
+
+    private static FieldErrorsException error(HttpStatus status, String message) {
+        return new FieldErrorsException(status, Map.of("form", message));
+    }
+}
