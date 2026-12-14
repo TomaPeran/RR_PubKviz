@@ -306,4 +306,23 @@ class TeamRegistrationServiceTest {
 
         assertFailure(e, HttpStatus.NOT_FOUND, TeamRegistrationService.QUIZ_NOT_FOUND);
     }
+
+    @Test
+    void resultsListFinishedQuizzesOfUsersTeams() {
+        Team team = mock(Team.class);
+        when(team.getId()).thenReturn(20L);
+        when(team.getName()).thenReturn("Kvizaši");
+        Quiz finished = new Quiz(mock(User.class), "Pub kviz", null, OffsetDateTime.now().minusDays(1), "Pub", 8);
+        finished.start();
+        finished.finish();
+        List<TeamRegistration> played = List.of(new TeamRegistration(team, finished));
+        when(registrations.findFinishedForMember(3L)).thenReturn(played);
+
+        List<TeamResultResponse> results = service.myResults(LEADER);
+
+        assertEquals(1, results.size());
+        assertEquals("Pub kviz", results.get(0).quizName());
+        assertEquals("Kvizaši", results.get(0).teamName());
+        assertEquals(20L, results.get(0).teamId());
+    }
 }

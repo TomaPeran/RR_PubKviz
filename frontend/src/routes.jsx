@@ -13,6 +13,7 @@ import RegisteredTeamsPage from './pages/RegisteredTeamsPage.jsx'
 import EditQuizPage from './pages/EditQuizPage.jsx'
 import AdminPage from './pages/AdminPage.jsx'
 import TeamsPage from './pages/TeamsPage.jsx'
+import ResultsPage from './pages/ResultsPage.jsx'
 
 /*
  * Popis stranica i tko ih smije otvoriti – jedno mjesto za kontrolu pristupa (T-08).
@@ -40,6 +41,7 @@ export const ROUTES = [
   { path: '/organizer/quizzes/teams', element: <RegisteredTeamsPage />, roles: ['Organizer'] },
   { path: '/organizer/categories', element: <CategoriesPage />, roles: ['Organizer'] },
   { path: '/teams', element: <TeamsPage />, roles: ['Participant'] },
+  { path: '/results', element: <ResultsPage />, roles: ['Participant'] },
   { path: '/admin', element: <AdminPage />, roles: ['Administrator'] },
 ]
 
@@ -49,6 +51,7 @@ export const MENU = [
   { to: '/quizzes', label: 'Kvizovi' },
   { to: '/organizer', label: 'Moji kvizovi' },
   { to: '/teams', label: 'Moji timovi' },
+  { to: '/results', label: 'Rezultati' },
   { to: '/admin', label: 'Administracija' },
 ]
 

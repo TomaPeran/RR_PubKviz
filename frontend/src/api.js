@@ -77,6 +77,8 @@ export const getAvailableQuiz = (id) => request(`/quizzes/available/${id}`)
 
 /** Timovi (samo Sudionik). Odgovor je tim: { id, name, leaderId, members: [{ id, name, username }] }. */
 export const getMyTeams = () => request('/teams/mine')
+/** Završeni kvizovi na kojima je sudjelovao korisnikov tim: [{ quizId, quizName, startsAt, location, teamId, teamName }]. */
+export const getMyResults = () => request('/teams/results')
 export const createTeam = (name) =>
   request('/teams', { method: 'POST', body: JSON.stringify({ name }) })
 export const deleteTeam = (teamId) => request(`/teams/${teamId}`, { method: 'DELETE' })
