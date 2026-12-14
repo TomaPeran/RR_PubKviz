@@ -26,8 +26,9 @@ export function quizToValues(quiz) {
   }
 }
 
-// Iste provjere kao na backendu (CreateQuizRequest.java), da korisnik grešku vidi odmah.
-export function validate(v) {
+// Iste provjere kao na backendu (CreateQuizRequest.java, QuizService.update), da korisnik grešku vidi odmah.
+// registeredTeams: koliko je timova već prijavljeno (samo kod uređivanja; maksimum ne smije biti manji).
+export function validate(v, registeredTeams = 0) {
   const e = {}
   if (!v.name.trim()) e.name = 'Naziv je obavezan'
   if (!v.date) e.date = 'Datum je obavezan'
@@ -40,6 +41,8 @@ export function validate(v) {
   if (v.maxTeams === '') e.maxTeams = 'Maksimalan broj timova je obavezan'
   else if (!Number.isInteger(max) || max < 1) e.maxTeams = 'Maksimalan broj timova mora biti cijeli broj barem 1'
   else if (max > 500) e.maxTeams = 'Maksimalan broj timova može biti najviše 500'
+  else if (max < registeredTeams)
+    e.maxTeams = `Već je prijavljeno timova: ${registeredTeams}. Maksimalan broj timova ne može biti manji od toga.`
   return e
 }
 
@@ -47,7 +50,7 @@ export function validate(v) {
  * Forma za podatke kviza (kreiranje i uređivanje). `onSubmit` dobiva podatke u obliku koji očekuje
  * backend i vraća Promise; greške s backenda prikazuju se uz polja.
  */
-export default function QuizForm({ initial, submitLabel, onSubmit }) {
+export default function QuizForm({ initial, submitLabel, onSubmit, registeredTeams = 0 }) {
   const [values, setValues] = useState(initial)
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState(null)
@@ -62,7 +65,7 @@ export default function QuizForm({ initial, submitLabel, onSubmit }) {
   async function submit(e) {
     e.preventDefault()
     setFormError(null)
-    const found = validate(values)
+    const found = validate(values, registeredTeams)
     setErrors(found)
     if (Object.keys(found).length) return
 
@@ -114,8 +117,9 @@ export default function QuizForm({ initial, submitLabel, onSubmit }) {
       <Field name="location" label="Lokacija" placeholder="Pub Cedar & Anchor, Ilica 12" maxLength={255}
              value={values.location} onChange={onChange} error={errors.location} />
 
-      <Field name="maxTeams" label="Maksimalan broj timova" type="number" min={1} max={500} step={1}
-             placeholder="npr. 12" value={values.maxTeams} onChange={onChange} error={errors.maxTeams} />
+      <Field name="maxTeams" label="Maksimalan broj timova" type="number" min={Math.max(1, registeredTeams)} max={500}
+             step={1} placeholder="npr. 12" value={values.maxTeams} onChange={onChange} error={errors.maxTeams}
+             hint={registeredTeams > 0 ? `Trenutno prijavljeno timova: ${registeredTeams}` : undefined} />
 
       <div className="quiz-form__actions">
         <button type="submit" className="btn" disabled={submitting}>
