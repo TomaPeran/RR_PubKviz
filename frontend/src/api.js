@@ -82,6 +82,11 @@ export const removeTeamMember = (teamId, userId) =>
 
 /** Prijava tima na kviz (samo Sudionik). Timovi koje korisnik vodi: [{ id, name, registered }]. */
 export const getMyLedTeams = (quizId) => request(`/quizzes/${quizId}/registrations/my-teams`)
+/**
+ * Prijavljeni timovi (samo organizator kviza): { quizId, quizName, quizStatus, registered, maxTeams,
+ * teams: [{ teamId, teamName, leaderName, memberCount, registeredAt }] }.
+ */
+export const getRegisteredTeams = (quizId) => request(`/quizzes/${quizId}/registrations`)
 /** Odgovor: { teamId, teamName, quiz } – quiz s novim brojem slobodnih mjesta. */
 export const registerTeam = (quizId, teamId) =>
   request(`/quizzes/${quizId}/registrations`, { method: 'POST', body: JSON.stringify({ teamId }) })
