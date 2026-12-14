@@ -106,6 +106,12 @@ public class TeamRegistrationService {
                 .toList();
     }
 
+    /** Završeni kvizovi na kojima je sudjelovao tim kojem korisnik pripada (rezultati su dostupni tek nakon završetka). */
+    @Transactional(readOnly = true)
+    public List<TeamResultResponse> myResults(CurrentUser user) {
+        return registrations.findFinishedForMember(user.id()).stream().map(TeamResultResponse::from).toList();
+    }
+
     /** Aktivno prijavljeni timovi s brojem članova; vidi ih samo organizator koji je kreirao kviz. */
     @Transactional(readOnly = true)
     public RegisteredTeamsResponse registeredTeams(Long quizId, CurrentUser organizer) {
