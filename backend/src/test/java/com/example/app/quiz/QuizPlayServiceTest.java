@@ -72,7 +72,7 @@ class QuizPlayServiceTest {
 
     @Test
     void participantSeesStartedQuizWithoutCorrectAnswers() throws Exception {
-        quiz(OffsetDateTime.now().minusMinutes(5));
+        quiz(OffsetDateTime.now().minusMinutes(5)).start();
 
         QuizPlayResponse response = service.play(10L, PARTICIPANT);
 
@@ -85,7 +85,7 @@ class QuizPlayServiceTest {
 
     @Test
     void otherOrganizerDoesNotSeeCorrectAnswers() {
-        quiz(OffsetDateTime.now().minusMinutes(5));
+        quiz(OffsetDateTime.now().minusMinutes(5)).start();
 
         QuizPlayResponse response = service.play(10L, OTHER_ORGANIZER);
 
@@ -101,6 +101,15 @@ class QuizPlayServiceTest {
 
         assertFailure(e, HttpStatus.CONFLICT, QuizPlayService.NOT_STARTED);
         verify(questions, never()).findByQuizIdOrderByPositionAsc(any());
+    }
+
+    @Test
+    void participantCannotSeeQuestionsUntilOrganizerStartsQuiz() {
+        quiz(OffsetDateTime.now().minusMinutes(5)); // zakazano vrijeme je prošlo, ali kviz nije pokrenut
+
+        FieldErrorsException e = assertThrows(FieldErrorsException.class, () -> service.play(10L, PARTICIPANT));
+
+        assertFailure(e, HttpStatus.CONFLICT, QuizPlayService.NOT_STARTED);
     }
 
     @Test

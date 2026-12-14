@@ -184,4 +184,23 @@ class QuizControllerTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errors.form").value("Kviz je već otkazan"));
     }
+
+    @Test
+    void organizerCanStartQuiz() throws Exception {
+        when(quizService.start(eq(10L), any())).thenReturn(new QuizResponse(
+                10L, "Kviz", null, OffsetDateTime.now().plusDays(7), "Pub", 8L, Quiz.IN_PROGRESS, 2L, OffsetDateTime.now()));
+
+        mvc.perform(post("/api/quizzes/10/start").session(sessionFor(2)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("in_progress"));
+        verify(quizService).start(10L, ORGANIZER);
+    }
+
+    @Test
+    void startRequiresLoginAndOrganizerRole() throws Exception {
+        mvc.perform(post("/api/quizzes/10/start")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/quizzes/10/start").session(sessionFor(3))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/quizzes/10/start").session(sessionFor(1))).andExpect(status().isForbidden());
+        verify(quizService, never()).start(any(), any());
+    }
 }
