@@ -10,11 +10,12 @@ import java.util.Optional;
 
 public interface TeamRegistrationRepository extends JpaRepository<TeamRegistration, Long> {
 
-    /** Postoji li prijava tima na kviz u bilo kojem statusu (jedinstveni par tim–kviz u bazi). */
-    boolean existsByTeamIdAndQuizId(Long teamId, Long quizId);
+    /** Prijava tima na kviz u bilo kojem statusu (par tim–kviz je jedinstven u bazi). */
+    Optional<TeamRegistration> findByTeamIdAndQuizId(Long teamId, Long quizId);
 
-    /** Id-jevi timova koje korisnik vodi, a već su prijavljeni na kviz. */
-    @Query("select r.team.id from TeamRegistration r where r.quiz.id = :quizId and r.team.leader.id = :userId")
+    /** Id-jevi timova koje korisnik vodi, a aktivno su prijavljeni na kviz. */
+    @Query("select r.team.id from TeamRegistration r where r.quiz.id = :quizId and r.team.leader.id = :userId "
+            + "and r.status = '" + TeamRegistration.ACTIVE + "'")
     List<Long> findTeamIdsLedByUserForQuiz(@Param("quizId") Long quizId, @Param("userId") Long userId);
 
     /** Prijave na kviz u danom statusu, zajedno s timom, po nazivu tima. */

@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /** Prijava tima na kviz (T-21). */
@@ -25,6 +26,10 @@ public class TeamRegistrationService {
     static final String CANCELLED = "Kviz je otkazan, prijava nije moguća";
     static final String STARTED = "Kviz je već započeo, prijava nije moguća";
     static final String ALREADY_REGISTERED = "Tim je već prijavljen na ovaj kviz";
+    static final String NOT_LEADER_CANCEL = "Prijavu može otkazati samo voditelj tima";
+    static final String QUIZ_CANCELLED = "Kviz je otkazan";
+    static final String STARTED_CANCEL = "Kviz je već započeo, prijava se više ne može otkazati";
+    static final String NOT_REGISTERED = "Tim nije prijavljen na ovaj kviz";
     static final String NOT_YOUR_QUIZ = "Prijavljene timove može vidjeti samo organizator koji je kreirao kviz";
 
     private final TeamRegistrationRepository registrations;
@@ -56,16 +61,39 @@ public class TeamRegistrationService {
         if (!team.isLedBy(user.id())) throw error(HttpStatus.FORBIDDEN, NOT_LEADER);
         if (Quiz.CANCELLED.equals(quiz.getStatus())) throw error(HttpStatus.CONFLICT, CANCELLED);
         if (!quiz.isChangeable()) throw error(HttpStatus.CONFLICT, STARTED);
-        if (registrations.existsByTeamIdAndQuizId(team.getId(), quizId)) {
+        Optional<TeamRegistration> existing = registrations.findByTeamIdAndQuizId(team.getId(), quizId);
+        if (existing.filter(TeamRegistration::isActive).isPresent()) {
             throw error(HttpStatus.CONFLICT, ALREADY_REGISTERED);
         }
         quizService.requireFreeSpot(quiz);
         try {
-            registrations.saveAndFlush(new TeamRegistration(team, quiz));
+            existing.ifPresentOrElse(TeamRegistration::reactivate, () -> registrations.save(new TeamRegistration(team, quiz)));
+            registrations.flush();
         } catch (DataIntegrityViolationException e) {
             // Isti tim prijavljen istovremeno iz drugog zahtjeva (uq_registration_team_quiz).
             throw error(HttpStatus.CONFLICT, ALREADY_REGISTERED);
         }
+        return new TeamRegistrationResponse(team.getId(), team.getName(), availableQuizService.details(quizId));
+    }
+
+    /**
+     * Voditelj otkazuje prijavu svog tima prije početka kviza; mjesto na kvizu se oslobađa.
+     * Kviz je zaključan kao i kod prijave, da se otkazivanje i prijava drugog tima ne isprepletu.
+     */
+    @Transactional
+    public TeamRegistrationResponse cancel(Long quizId, Long teamId, CurrentUser user) {
+        Quiz quiz = quizzes.findByIdForUpdate(quizId)
+                .orElseThrow(() -> error(HttpStatus.NOT_FOUND, QUIZ_NOT_FOUND));
+        Team team = teams.findById(teamId)
+                .orElseThrow(() -> error(HttpStatus.NOT_FOUND, TeamService.NOT_FOUND));
+        if (!team.isLedBy(user.id())) throw error(HttpStatus.FORBIDDEN, NOT_LEADER_CANCEL);
+        if (Quiz.CANCELLED.equals(quiz.getStatus())) throw error(HttpStatus.CONFLICT, QUIZ_CANCELLED);
+        if (!quiz.isChangeable()) throw error(HttpStatus.CONFLICT, STARTED_CANCEL);
+        TeamRegistration registration = registrations.findByTeamIdAndQuizId(teamId, quizId)
+                .filter(TeamRegistration::isActive)
+                .orElseThrow(() -> error(HttpStatus.NOT_FOUND, NOT_REGISTERED));
+        registration.cancel();
+        registrations.flush();
         return new TeamRegistrationResponse(team.getId(), team.getName(), availableQuizService.details(quizId));
     }
 

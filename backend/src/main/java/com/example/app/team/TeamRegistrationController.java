@@ -42,4 +42,9 @@ public class TeamRegistrationController {
                                              HttpServletRequest http) {
         return registrationService.register(quizId, request, AccessInterceptor.currentUser(http));
     }
+
+    @DeleteMapping("/{teamId}")
+    public TeamRegistrationResponse cancel(@PathVariable Long quizId, @PathVariable Long teamId, HttpServletRequest http) {
+        return registrationService.cancel(quizId, teamId, AccessInterceptor.currentUser(http));
+    }
 }
