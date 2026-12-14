@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { getMyQuizzes, cancelQuiz, ApiError } from '../api.js'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
+import StartQuizDialog from '../components/StartQuizDialog.jsx'
 import { Link, useLocation } from '../router.jsx'
-import { quizStatusLabel, formatQuizDate, isQuizEditable } from '../quiz.js'
+import { quizStatusLabel, formatQuizDate, isQuizEditable, isQuizStartable } from '../quiz.js'
 
 // Stranica samo za Organizatora: popis njegovih kvizova i kreiranje novog.
 export default function OrganizerPage() {
@@ -18,6 +19,7 @@ export default function OrganizerPage() {
   const [cancelling, setCancelling] = useState(false)
   const [cancelError, setCancelError] = useState(null)
   const [notice, setNotice] = useState(null)
+  const [startTarget, setStartTarget] = useState(null)
 
   useEffect(() => {
     getMyQuizzes().then(setQuizzes).catch((e) => setError(e.message))
@@ -50,6 +52,17 @@ export default function OrganizerPage() {
     }
   }
 
+  function openStart(quiz) {
+    setNotice(null)
+    setStartTarget(quiz)
+  }
+
+  function onStarted(updated) {
+    setQuizzes((list) => list.map((q) => (q.id === updated.id ? updated : q)))
+    setNotice(`Kviz „${updated.name}“ je pokrenut. Prijave novih timova su zatvorene.`)
+    setStartTarget(null)
+  }
+
   return (
     <section>
       <div className="page__head">
@@ -60,14 +73,7 @@ export default function OrganizerPage() {
         </span>
       </div>
 
-      {notice ? (
-        <p className="auth__success">{notice}</p>
-      ) : (
-        <>
-          {justCreated && <p className="auth__success">Kviz je kreiran i otvoren za prijave.</p>}
-          {justUpdated && <p className="auth__success">Izmjene kviza su spremljene.</p>}
-        </>
-      )}
+      <Notice notice={notice} justCreated={justCreated} justUpdated={justUpdated} />
       {error && <p className="panel__error">Kvizovi nisu dostupni ({error}).</p>}
 
       {quizzes && quizzes.length === 0 && (
@@ -77,44 +83,13 @@ export default function OrganizerPage() {
       {quizzes && quizzes.length > 0 && (
         <ul className="quiz-list">
           {quizzes.map((q) => (
-            <li key={q.id} className={`quiz-card${q.status === 'cancelled' ? ' quiz-card--cancelled' : ''}`}>
-              <div className="quiz-card__top">
-                <strong>{q.name}</strong>
-                <span className={`badge badge--${q.status}`}>{quizStatusLabel(q.status)}</span>
-              </div>
-              <div className="quiz-card__meta">
-                {formatQuizDate(q.startsAt)} · {q.location} · do {q.maxTeams} timova
-              </div>
-              {q.description && <p className="quiz-card__desc">{q.description}</p>}
-              <div className="quiz-card__actions">
-                {isQuizEditable(q) && (
-                  <Link to={`/organizer/quizzes/edit?quiz=${q.id}`} className="btn btn--small btn--ghost">
-                    Uredi
-                  </Link>
-                )}
-                <Link to={`/organizer/quizzes/questions?quiz=${q.id}`} className="btn btn--small btn--ghost">
-                  Pitanja
-                </Link>
-                <Link to={`/quizzes/play?quiz=${q.id}`} className="btn btn--small btn--ghost">
-                  Prikaz pitanja
-                </Link>
-                <Link to={`/organizer/quizzes/teams?quiz=${q.id}`} className="btn btn--small btn--ghost">
-                  Timovi
-                </Link>
-                {q.status !== 'cancelled' && (
-                  <Link to={`/organizer/quizzes/scores?quiz=${q.id}`} className="btn btn--small btn--ghost">
-                    Bodovi
-                  </Link>
-                )}
-                {isQuizEditable(q) && (
-                  <button type="button" className="btn btn--small btn--outline-danger" onClick={() => openCancel(q)}>
-                    Otkaži kviz
-                  </button>
-                )}
-              </div>
-            </li>
+            <QuizCard key={q.id} quiz={q} onCancel={openCancel} onStart={openStart} />
           ))}
         </ul>
+      )}
+
+      {startTarget && (
+        <StartQuizDialog quiz={startTarget} onStarted={onStarted} onClose={() => setStartTarget(null)} />
       )}
 
       {cancelTarget && (
@@ -135,5 +110,48 @@ export default function OrganizerPage() {
         </ConfirmDialog>
       )}
     </section>
+  )
+}
+
+/** Poruka o zadnjoj radnji na stranici, inače poruka nakon povratka s kreiranja ili uređivanja kviza. */
+function Notice({ notice, justCreated, justUpdated }) {
+  if (notice) return <p className="auth__success">{notice}</p>
+  if (justCreated) return <p className="auth__success">Kviz je kreiran i otvoren za prijave.</p>
+  if (justUpdated) return <p className="auth__success">Izmjene kviza su spremljene.</p>
+  return null
+}
+
+function QuizCard({ quiz: q, onCancel, onStart }) {
+  const inactive = q.status === 'cancelled' || q.status === 'closed'
+  return (
+    <li className={`quiz-card${inactive ? ' quiz-card--cancelled' : ''}`}>
+      <div className="quiz-card__top">
+        <strong>{q.name}</strong>
+        <span className={`badge badge--${q.status}`}>{quizStatusLabel(q.status)}</span>
+      </div>
+      <div className="quiz-card__meta">
+        {formatQuizDate(q.startsAt)} · {q.location} · do {q.maxTeams} timova
+      </div>
+      {q.description && <p className="quiz-card__desc">{q.description}</p>}
+      <div className="quiz-card__actions">
+        {isQuizStartable(q) && (
+          <button type="button" className="btn btn--small" onClick={() => onStart(q)}>Pokreni kviz</button>
+        )}
+        {isQuizEditable(q) && (
+          <Link to={`/organizer/quizzes/edit?quiz=${q.id}`} className="btn btn--small btn--ghost">Uredi</Link>
+        )}
+        <Link to={`/organizer/quizzes/questions?quiz=${q.id}`} className="btn btn--small btn--ghost">Pitanja</Link>
+        <Link to={`/quizzes/play?quiz=${q.id}`} className="btn btn--small btn--ghost">Prikaz pitanja</Link>
+        <Link to={`/organizer/quizzes/teams?quiz=${q.id}`} className="btn btn--small btn--ghost">Timovi</Link>
+        {!inactive && (
+          <Link to={`/organizer/quizzes/scores?quiz=${q.id}`} className="btn btn--small btn--ghost">Bodovi</Link>
+        )}
+        {isQuizEditable(q) && (
+          <button type="button" className="btn btn--small btn--outline-danger" onClick={() => onCancel(q)}>
+            Otkaži kviz
+          </button>
+        )}
+      </div>
+    </li>
   )
 }

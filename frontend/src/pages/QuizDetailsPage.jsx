@@ -3,7 +3,7 @@ import { getAvailableQuiz, ApiError } from '../api.js'
 import { Link, useLocation } from '../router.jsx'
 import { useAuth } from '../auth.jsx'
 import RegisterTeam from '../components/RegisterTeam.jsx'
-import { formatQuizDate, freeSpotsLabel, isQuizEditable, quizStatusLabel } from '../quiz.js'
+import { formatQuizDate, freeSpotsLabel, isQuizEditable, isQuizStarted, quizStatusLabel } from '../quiz.js'
 
 // Detalji kviza (T-19). Kviz se bira parametrom ?quiz=<id> jer router ne podržava parametre u putanji.
 export default function QuizDetailsPage() {
@@ -39,8 +39,8 @@ export default function QuizDetailsPage() {
   if (!quiz) return <p className="panel__note">Učitavam…</p>
 
   const open = quiz.status === 'open'
-  // Pitanja se sudionicima prikazuju tek od početka kviza (isto pravilo provjerava i backend).
-  const started = quiz.status !== 'cancelled' && new Date(quiz.startsAt) <= new Date()
+  // Pitanja se sudionicima prikazuju tek kad organizator pokrene kviz (isto pravilo provjerava i backend).
+  const started = isQuizStarted(quiz)
   return (
     <section className="quiz-details">
       <div className="page__head">
