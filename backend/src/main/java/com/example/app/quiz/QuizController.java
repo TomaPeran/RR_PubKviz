@@ -63,4 +63,11 @@ public class QuizController {
     public QuizResponse start(@PathVariable Long id, HttpServletRequest http) {
         return quizService.start(id, AccessInterceptor.currentUser(http));
     }
+
+    /** Završetak kviza – samo organizator koji ga je kreirao, dok je kviz u tijeku. */
+    @PostMapping("/{id}/finish")
+    @RequireRole(Role.ORGANIZER)
+    public QuizResponse finish(@PathVariable Long id, HttpServletRequest http) {
+        return quizService.finish(id, AccessInterceptor.currentUser(http));
+    }
 }

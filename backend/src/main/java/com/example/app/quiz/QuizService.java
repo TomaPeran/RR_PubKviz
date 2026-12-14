@@ -27,6 +27,10 @@ public class QuizService {
     static final String START_EXPIRED = "Kviz se više ne može pokrenuti: rok je 30 minuta nakon zakazanog početka";
     static final String NO_QUESTIONS = "Kviz se ne može pokrenuti jer nema nijedno pitanje";
     static final String NO_TEAMS = "Kviz se ne može pokrenuti jer na njega nije prijavljen nijedan tim";
+    static final String NOT_YOURS_FINISH = "Kviz može završiti samo organizator koji ga je kreirao";
+    static final String NOT_STARTED = "Kviz još nije pokrenut";
+    static final String ALREADY_FINISHED = "Kviz je već završen";
+    static final String NOT_FINISHABLE = "Otkazan ili zatvoren kviz ne može se završiti";
     public static final String FULL ="Kviz je popunjen, prijava novih timova nije moguća";
 
     private final QuizRepository quizzes;
@@ -147,6 +151,23 @@ public class QuizService {
         if (quizzes.countQuestions(quizId) == 0) throw error(HttpStatus.CONFLICT, NO_QUESTIONS);
         if (quizzes.countActiveRegistrationsForQuiz(quizId) == 0) throw error(HttpStatus.CONFLICT, NO_TEAMS);
         quiz.start();
+        return QuizResponse.from(quiz);
+    }
+
+    /**
+     * Završava kviz koji je u tijeku: status "finished", nakon čega se bodovi više ne mogu mijenjati.
+     * Smije samo organizator koji ga je kreirao; inače 404 / 403 / 409.
+     */
+    @Transactional
+    public QuizResponse finish(Long quizId, CurrentUser organizer) {
+        // Zaključano, da se bodovi ne upišu u istom trenutku kad se kviz završava (ScoreService zaključava isto).
+        Quiz quiz = ownedQuiz(quizzes.findByIdForUpdate(quizId), organizer, NOT_YOURS_FINISH);
+        switch (quiz.getStatus()) {
+            case Quiz.IN_PROGRESS -> quiz.finish();
+            case Quiz.OPEN -> throw error(HttpStatus.CONFLICT, NOT_STARTED);
+            case Quiz.FINISHED -> throw error(HttpStatus.CONFLICT, ALREADY_FINISHED);
+            default -> throw error(HttpStatus.CONFLICT, NOT_FINISHABLE);
+        }
         return QuizResponse.from(quiz);
     }
 
