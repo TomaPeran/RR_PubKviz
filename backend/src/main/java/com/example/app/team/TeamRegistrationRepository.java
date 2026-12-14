@@ -21,6 +21,10 @@ public interface TeamRegistrationRepository extends JpaRepository<TeamRegistrati
     @EntityGraph(attributePaths = "team")
     List<TeamRegistration> findByQuizIdAndStatusOrderByTeamNameAsc(Long quizId, String status);
 
+    /** Prijave na kviz u danom statusu, redom prijave, s timom, voditeljem i članovima (za broj članova). */
+    @EntityGraph(attributePaths = {"team", "team.leader", "team.members"})
+    List<TeamRegistration> findByQuizIdAndStatusOrderByRegisteredAtAsc(Long quizId, String status);
+
     @EntityGraph(attributePaths = "team")
     Optional<TeamRegistration> findByIdAndQuizIdAndStatus(Long id, Long quizId, String status);
 }
