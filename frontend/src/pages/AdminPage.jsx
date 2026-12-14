@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react'
 import { getAdminPanel, getAllUsers } from '../api.js'
 import { roleLabel } from '../auth.jsx'
+import RoleRequestsAdmin from '../components/RoleRequestsAdmin.jsx'
 
 // Stranica samo za Administratora (pristup provjeravaju routes.jsx i backend).
 export default function AdminPage() {
   const [panel, setPanel] = useState(null)
   const [error, setError] = useState(null)
+  // Odobren zahtjev mijenja ulogu korisnika, pa se brojevi po ulozi i popis korisnika učitaju ponovno.
+  const [version, setVersion] = useState(0)
 
   useEffect(() => {
     getAdminPanel().then(setPanel).catch((e) => setError(e.message))
-  }, [])
+  }, [version])
 
   return (
     <section>
@@ -27,7 +30,8 @@ export default function AdminPage() {
           </tbody>
         </table>
       )}
-      <UserDirectory />
+      <RoleRequestsAdmin onDecided={() => setVersion((v) => v + 1)} />
+      <UserDirectory key={version} />
     </section>
   )
 }
