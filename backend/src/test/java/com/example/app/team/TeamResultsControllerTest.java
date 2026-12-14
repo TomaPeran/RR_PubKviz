@@ -13,6 +13,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -50,12 +51,14 @@ class TeamResultsControllerTest {
     @Test
     void participantGetsResultsOfOwnTeams() throws Exception {
         when(registrationService.myResults(PARTICIPANT)).thenReturn(List.of(
-                new TeamResultResponse(10L, "Pub kviz", null, "Pub", 20L, "Kvizaši")));
+                new TeamResultResponse(10L, "Pub kviz", null, "Pub", 20L, "Kvizaši", 2, new BigDecimal("7.5"))));
 
         mvc.perform(get("/api/teams/results").session(sessionFor(3)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].quizId").value(10))
-                .andExpect(jsonPath("$[0].teamName").value("Kvizaši"));
+                .andExpect(jsonPath("$[0].teamName").value("Kvizaši"))
+                .andExpect(jsonPath("$[0].rank").value(2))
+                .andExpect(jsonPath("$[0].total").value(7.5));
     }
 
     @Test

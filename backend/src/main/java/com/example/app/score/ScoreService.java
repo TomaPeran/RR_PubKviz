@@ -81,16 +81,32 @@ public class ScoreService {
     public StandingsResponse standings(Long quizId) {
         Quiz quiz = quizzes.findById(quizId).orElseThrow(() -> error(HttpStatus.NOT_FOUND, QUIZ_NOT_FOUND));
         if (!Quiz.FINISHED.equals(quiz.getStatus())) throw error(HttpStatus.CONFLICT, NOT_FINISHED);
+        List<StandingsResponse.Place> places = rankedTeams(quizId).stream()
+                .map(r -> new StandingsResponse.Place(r.rank(), r.item().getTeam().getName(), r.total()))
+                .toList();
+        return new StandingsResponse(quiz.getId(), quiz.getName(), places);
+    }
+
+    /**
+     * Mjesto i ukupni bodovi svake aktivne prijave na kvizu, po ID-u prijave, po istom pravilu kao
+     * {@link #standings}. Za povijest kvizova sudionika; status kviza provjerava pozivatelj.
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, Ranking.Ranked<TeamRegistration>> placesByRegistration(Long quizId) {
+        Map<Long, Ranking.Ranked<TeamRegistration>> places = new HashMap<>();
+        for (Ranking.Ranked<TeamRegistration> r : rankedTeams(quizId)) {
+            places.put(r.item().getId(), r);
+        }
+        return places;
+    }
+
+    private List<Ranking.Ranked<TeamRegistration>> rankedTeams(Long quizId) {
         Map<Long, BigDecimal> totals = new HashMap<>();
         for (Score s : scores.findByQuizId(quizId)) {
             totals.merge(s.getRegistration().getId(), s.getPoints(), BigDecimal::add);
         }
-        List<StandingsResponse.Place> places = Ranking.rank(
-                        registrations.findByQuizIdAndStatusOrderByTeamNameAsc(quizId, TeamRegistration.ACTIVE),
-                        r -> totals.getOrDefault(r.getId(), BigDecimal.ZERO)).stream()
-                .map(r -> new StandingsResponse.Place(r.rank(), r.item().getTeam().getName(), r.total()))
-                .toList();
-        return new StandingsResponse(quiz.getId(), quiz.getName(), places);
+        return Ranking.rank(registrations.findByQuizIdAndStatusOrderByTeamNameAsc(quizId, TeamRegistration.ACTIVE),
+                r -> totals.getOrDefault(r.getId(), BigDecimal.ZERO));
     }
 
     /**

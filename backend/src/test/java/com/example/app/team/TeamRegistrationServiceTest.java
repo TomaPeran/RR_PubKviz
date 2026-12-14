@@ -7,6 +7,8 @@ import com.example.app.quiz.AvailableQuizService;
 import com.example.app.quiz.Quiz;
 import com.example.app.quiz.QuizRepository;
 import com.example.app.quiz.QuizService;
+import com.example.app.score.Ranking;
+import com.example.app.score.ScoreService;
 import com.example.app.user.Role;
 import com.example.app.user.User;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,6 +17,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +40,7 @@ class TeamRegistrationServiceTest {
     private QuizRepository quizzes;
     private QuizService quizService;
     private AvailableQuizService availableQuizService;
+    private ScoreService scoreService;
     private Quiz quiz;
     private TeamRegistrationService service;
 
@@ -55,7 +59,9 @@ class TeamRegistrationServiceTest {
         when(team.isLedBy(3L)).thenReturn(true);
         when(teams.findById(20L)).thenReturn(Optional.of(team));
 
-        service = new TeamRegistrationService(registrations, teams, quizzes, quizService, availableQuizService);
+        scoreService = mock(ScoreService.class);
+        service = new TeamRegistrationService(registrations, teams, quizzes, quizService, availableQuizService,
+                scoreService);
     }
 
     private Quiz quizStarting(OffsetDateTime startsAt) {
@@ -312,17 +318,36 @@ class TeamRegistrationServiceTest {
         Team team = mock(Team.class);
         when(team.getId()).thenReturn(20L);
         when(team.getName()).thenReturn("Kvizaši");
+        Team other = mock(Team.class);
+        when(other.getName()).thenReturn("Alfa");
         Quiz finished = new Quiz(mock(User.class), "Pub kviz", null, OffsetDateTime.now().minusDays(1), "Pub", 8);
         finished.start();
         finished.finish();
-        List<TeamRegistration> played = List.of(new TeamRegistration(team, finished));
-        when(registrations.findFinishedForMember(3L)).thenReturn(played);
+        TeamRegistration mine = played(50L, team, finished);
+        TeamRegistration alsoMine = played(51L, other, finished);
+        when(registrations.findFinishedForMember(3L)).thenReturn(List.of(mine, alsoMine));
+        Map<Long, Ranking.Ranked<TeamRegistration>> places = Map.of(
+                50L, new Ranking.Ranked<>(2, mine, new BigDecimal("7.5")),
+                51L, new Ranking.Ranked<>(1, alsoMine, new BigDecimal("9")));
+        when(scoreService.placesByRegistration(any())).thenReturn(places);
 
         List<TeamResultResponse> results = service.myResults(LEADER);
 
-        assertEquals(1, results.size());
+        assertEquals(List.of("Kvizaši", "Alfa"), results.stream().map(TeamResultResponse::teamName).toList());
         assertEquals("Pub kviz", results.get(0).quizName());
-        assertEquals("Kvizaši", results.get(0).teamName());
         assertEquals(20L, results.get(0).teamId());
+        assertEquals(2, results.get(0).rank());
+        assertEquals(new BigDecimal("7.5"), results.get(0).total());
+        assertEquals(1, results.get(1).rank());
+        // Dva korisnikova tima na istom kvizu: poredak kviza računa se jednom.
+        verify(scoreService, times(1)).placesByRegistration(any());
+    }
+
+    private static TeamRegistration played(Long id, Team team, Quiz quiz) {
+        TeamRegistration r = mock(TeamRegistration.class);
+        when(r.getId()).thenReturn(id);
+        when(r.getTeam()).thenReturn(team);
+        when(r.getQuiz()).thenReturn(quiz);
+        return r;
     }
 }
