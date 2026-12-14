@@ -86,6 +86,18 @@ export const getMyLedTeams = (quizId) => request(`/quizzes/${quizId}/registratio
 export const registerTeam = (quizId, teamId) =>
   request(`/quizzes/${quizId}/registrations`, { method: 'POST', body: JSON.stringify({ teamId }) })
 
+/**
+ * Bodovi (samo organizator kviza): { quizId, quizName, quizStatus, questions: [{ id, position, text }],
+ * teams: [{ registrationId, teamName, points: { [questionId]: broj }, total }] }.
+ */
+export const getScoreSheet = (quizId) => request(`/quizzes/${quizId}/scores`)
+/** Sprema bodove tima za pitanje; odgovor je red tima s novim ukupnim zbrojem. */
+export const saveScore = (quizId, registrationId, questionId, points) =>
+  request(`/quizzes/${quizId}/scores`, {
+    method: 'PUT',
+    body: JSON.stringify({ registrationId, questionId, points }),
+  })
+
 /** Pitanja kviza: { quiz, questions }. */
 export const getQuizQuestions = (quizId) => request(`/quizzes/${quizId}/questions`)
 // Pitanja za prikaz tijekom kviza; correctAnswer dolazi samo organizatoru kviza.
