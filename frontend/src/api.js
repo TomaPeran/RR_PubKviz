@@ -56,6 +56,8 @@ export const changePassword = (data) =>
 export const getOrganizerPanel = () => request('/organizer/panel')
 export const getAdminPanel = () => request('/admin/panel')
 export const getAllUsers = () => request('/admin/users')
+export const deactivateUser = (id) => request(`/admin/users/${id}/deactivate`, { method: 'POST' })
+export const activateUser = (id) => request(`/admin/users/${id}/activate`, { method: 'POST' })
 
 /** Zahtjevi za ulogu organizatora: sudionik šalje, administrator odlučuje. getMyRoleRequest vraća null ako ga nema. */
 export const getMyRoleRequest = () => request('/role-requests/me')
