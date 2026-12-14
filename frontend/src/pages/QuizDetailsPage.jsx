@@ -63,7 +63,12 @@ export default function QuizDetailsPage() {
       <Registration quiz={quiz} role={user.role} onRegistered={setQuiz} />
 
       {started && (
-        <p><Link to={`/quizzes/play?quiz=${quiz.id}`} className="btn">Prikaži pitanja</Link></p>
+        <p className="quiz-details__links">
+          <Link to={`/quizzes/play?quiz=${quiz.id}`} className="btn">Prikaži pitanja</Link>
+          {quiz.status === 'finished' && (
+            <Link to={`/quizzes/standings?quiz=${quiz.id}`} className="btn btn--ghost">Konačni poredak</Link>
+          )}
+        </p>
       )}
 
       <Link to="/quizzes" className="link">← Dostupni kvizovi</Link>

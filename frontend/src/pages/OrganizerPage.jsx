@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { getMyQuizzes, cancelQuiz, ApiError } from '../api.js'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import StartQuizDialog from '../components/StartQuizDialog.jsx'
-import { Link, useLocation } from '../router.jsx'
+import FinishQuizDialog from '../components/FinishQuizDialog.jsx'
+import { Link, navigate, useLocation } from '../router.jsx'
 import { quizStatusLabel, formatQuizDate, isQuizEditable, isQuizStartable } from '../quiz.js'
 
 // Stranica samo za Organizatora: popis njegovih kvizova i kreiranje novog.
@@ -20,6 +21,7 @@ export default function OrganizerPage() {
   const [cancelError, setCancelError] = useState(null)
   const [notice, setNotice] = useState(null)
   const [startTarget, setStartTarget] = useState(null)
+  const [finishTarget, setFinishTarget] = useState(null)
 
   useEffect(() => {
     getMyQuizzes().then(setQuizzes).catch((e) => setError(e.message))
@@ -83,13 +85,17 @@ export default function OrganizerPage() {
       {quizzes && quizzes.length > 0 && (
         <ul className="quiz-list">
           {quizzes.map((q) => (
-            <QuizCard key={q.id} quiz={q} onCancel={openCancel} onStart={openStart} />
+            <QuizCard key={q.id} quiz={q} onCancel={openCancel} onStart={openStart} onFinish={setFinishTarget} />
           ))}
         </ul>
       )}
 
       {startTarget && (
         <StartQuizDialog quiz={startTarget} onStarted={onStarted} onClose={() => setStartTarget(null)} />
+      )}
+      {finishTarget && (
+        <FinishQuizDialog quiz={finishTarget} onClose={() => setFinishTarget(null)}
+                          onFinished={(q) => navigate(`/quizzes/standings?quiz=${q.id}&finished=1`)} />
       )}
 
       {cancelTarget && (
@@ -121,7 +127,7 @@ function Notice({ notice, justCreated, justUpdated }) {
   return null
 }
 
-function QuizCard({ quiz: q, onCancel, onStart }) {
+function QuizCard({ quiz: q, onCancel, onStart, onFinish }) {
   const inactive = q.status === 'cancelled' || q.status === 'closed'
   return (
     <li className={`quiz-card${inactive ? ' quiz-card--cancelled' : ''}`}>
@@ -136,6 +142,12 @@ function QuizCard({ quiz: q, onCancel, onStart }) {
       <div className="quiz-card__actions">
         {isQuizStartable(q) && (
           <button type="button" className="btn btn--small" onClick={() => onStart(q)}>Pokreni kviz</button>
+        )}
+        {q.status === 'in_progress' && (
+          <button type="button" className="btn btn--small" onClick={() => onFinish(q)}>Završi kviz</button>
+        )}
+        {q.status === 'finished' && (
+          <Link to={`/quizzes/standings?quiz=${q.id}`} className="btn btn--small">Poredak</Link>
         )}
         {isQuizEditable(q) && (
           <Link to={`/organizer/quizzes/edit?quiz=${q.id}`} className="btn btn--small btn--ghost">Uredi</Link>
