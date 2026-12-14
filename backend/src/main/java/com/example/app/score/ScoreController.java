@@ -25,8 +25,8 @@ public class ScoreController {
     }
 
     @PutMapping
-    public ScoreSheetResponse.TeamRow save(@PathVariable Long quizId, @Valid @RequestBody ScoreRequest request,
-                                           HttpServletRequest http) {
+    public ScoreSheetResponse save(@PathVariable Long quizId, @Valid @RequestBody ScoreRequest request,
+                                   HttpServletRequest http) {
         return scoreService.save(quizId, request, AccessInterceptor.currentUser(http));
     }
 

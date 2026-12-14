@@ -102,10 +102,10 @@ export const cancelRegistration = (quizId, teamId) =>
 
 /**
  * Bodovi (samo organizator kviza): { quizId, quizName, quizStatus, questions: [{ id, position, text }],
- * teams: [{ registrationId, teamName, points: { [questionId]: broj }, total }] }.
+ * teams: [{ registrationId, teamName, points: { [questionId]: broj }, total, rank }] } – timovi po nazivu.
  */
 export const getScoreSheet = (quizId) => request(`/quizzes/${quizId}/scores`)
-/** Sprema bodove tima za pitanje; odgovor je red tima s novim ukupnim zbrojem. */
+/** Sprema bodove tima za pitanje; odgovor je cijela tablica bodova s novim zbrojevima i mjestima (rank). */
 export const saveScore = (quizId, registrationId, questionId, points) =>
   request(`/quizzes/${quizId}/scores`, {
     method: 'PUT',

@@ -14,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -47,7 +46,10 @@ public class ScoreService {
         this.registrations = registrations;
     }
 
-    /** Tablica bodova: pitanja po rednom broju, aktivno prijavljeni timovi po nazivu, s ukupnim zbrojem. */
+    /**
+     * Tablica bodova: pitanja po rednom broju, aktivno prijavljeni timovi po nazivu (da redovi ne skaču dok se
+     * upisuju bodovi), svaki s ukupnim zbrojem i trenutnim mjestom na ljestvici.
+     */
     @Transactional(readOnly = true)
     public ScoreSheetResponse sheet(Long quizId, CurrentUser organizer) {
         Quiz quiz = ownedQuiz(quizzes.findById(quizId), organizer);
@@ -62,12 +64,18 @@ public class ScoreService {
                 .findByQuizIdAndStatusOrderByTeamNameAsc(quizId, TeamRegistration.ACTIVE).stream()
                 .map(r -> row(r, byRegistration.getOrDefault(r.getId(), List.of())))
                 .toList();
-        return new ScoreSheetResponse(quiz.getId(), quiz.getName(), quiz.getStatus(), columns, rows);
+        Map<Long, Integer> ranks = new HashMap<>();
+        Ranking.rank(rows, ScoreSheetResponse.TeamRow::total)
+                .forEach(r -> ranks.put(r.item().registrationId(), r.rank()));
+        List<ScoreSheetResponse.TeamRow> ranked = rows.stream()
+                .map(r -> r.withRank(ranks.get(r.registrationId())))
+                .toList();
+        return new ScoreSheetResponse(quiz.getId(), quiz.getName(), quiz.getStatus(), columns, ranked);
     }
 
     /**
-     * Konačni poredak završenog kviza, za svakog prijavljenog korisnika: timovi po ukupnim bodovima, od najviše.
-     * Timovi s jednakim zbrojem dijele mjesto (npr. 1, 1, 3), a među njima su poredani po nazivu.
+     * Konačni poredak završenog kviza, za svakog prijavljenog korisnika, prema {@link Ranking}:
+     * timovi po ukupnim bodovima od najviše, jednak zbroj dijeli mjesto, a među njima su poredani po nazivu.
      */
     @Transactional(readOnly = true)
     public StandingsResponse standings(Long quizId) {
@@ -77,27 +85,21 @@ public class ScoreService {
         for (Score s : scores.findByQuizId(quizId)) {
             totals.merge(s.getRegistration().getId(), s.getPoints(), BigDecimal::add);
         }
-        // Već poredano po nazivu tima; stabilno sortiranje po bodovima čuva taj redoslijed kod jednakog zbroja.
-        List<TeamRegistration> teams = new ArrayList<>(
-                registrations.findByQuizIdAndStatusOrderByTeamNameAsc(quizId, TeamRegistration.ACTIVE));
-        teams.sort(Comparator.comparing((TeamRegistration r) -> totals.getOrDefault(r.getId(), BigDecimal.ZERO))
-                .reversed());
-        List<StandingsResponse.Place> places = new ArrayList<>();
-        for (int i = 0; i < teams.size(); i++) {
-            BigDecimal total = totals.getOrDefault(teams.get(i).getId(), BigDecimal.ZERO);
-            boolean tied = i > 0 && total.compareTo(places.get(i - 1).total()) == 0;
-            int rank = tied ? places.get(i - 1).rank() : i + 1;
-            places.add(new StandingsResponse.Place(rank, teams.get(i).getTeam().getName(), total));
-        }
+        List<StandingsResponse.Place> places = Ranking.rank(
+                        registrations.findByQuizIdAndStatusOrderByTeamNameAsc(quizId, TeamRegistration.ACTIVE),
+                        r -> totals.getOrDefault(r.getId(), BigDecimal.ZERO)).stream()
+                .map(r -> new StandingsResponse.Place(r.rank(), r.item().getTeam().getName(), r.total()))
+                .toList();
         return new StandingsResponse(quiz.getId(), quiz.getName(), places);
     }
 
     /**
-     * Upisuje (ili mijenja) bodove tima za pitanje i vraća red tima s novim ukupnim zbrojem.
+     * Upisuje (ili mijenja) bodove tima za pitanje i vraća cijelu tablicu, jer novi bodovi jednog tima
+     * mogu promijeniti mjesto i drugim timovima.
      * Kviz je zaključan do kraja transakcije, da dva istovremena unosa za isto polje ne stvore dva retka.
      */
     @Transactional
-    public ScoreSheetResponse.TeamRow save(Long quizId, ScoreRequest request, CurrentUser organizer) {
+    public ScoreSheetResponse save(Long quizId, ScoreRequest request, CurrentUser organizer) {
         Quiz quiz = ownedQuiz(quizzes.findByIdForUpdate(quizId), organizer);
         if (Quiz.CANCELLED.equals(quiz.getStatus())) throw error(HttpStatus.CONFLICT, CANCELLED);
         if (Quiz.CLOSED.equals(quiz.getStatus())) throw error(HttpStatus.CONFLICT, CLOSED);
@@ -112,7 +114,7 @@ public class ScoreService {
                 .ifPresentOrElse(s -> s.setPoints(request.points()),
                         () -> scores.save(new Score(registration, question, request.points())));
         scores.flush();
-        return row(registration, scores.findByRegistrationId(registration.getId()));
+        return sheet(quizId, organizer);
     }
 
     private static ScoreSheetResponse.TeamRow row(TeamRegistration registration, List<Score> teamScores) {
@@ -122,7 +124,7 @@ public class ScoreService {
             points.put(s.getQuestion().getId(), s.getPoints());
             total = total.add(s.getPoints());
         }
-        return new ScoreSheetResponse.TeamRow(registration.getId(), registration.getTeam().getName(), points, total);
+        return new ScoreSheetResponse.TeamRow(registration.getId(), registration.getTeam().getName(), points, total, 0);
     }
 
     private static Quiz ownedQuiz(Optional<Quiz> found, CurrentUser organizer) {

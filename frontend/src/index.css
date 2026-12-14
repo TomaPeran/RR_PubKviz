@@ -175,6 +175,7 @@ button:disabled { opacity: .6; cursor: default; }
 .score-table thead th:first-child { inset-inline-start: 0; z-index: 3; text-align: start; }
 .score-table__total { font-weight: 800; color: #b35f05; background: #fff7ee; }
 .score-table thead .score-table__total { background: #ee7f0a; color: #17100a; }
+.score-table__rank { font-weight: 700; font-variant-numeric: tabular-nums; }
 .score-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .score-cell input { inline-size: 5.5rem; padding: 6px 8px; border: 1px solid #d9cbbd; border-radius: 8px; font: inherit; text-align: end; }
 .score-cell input:focus { border-color: #ee7f0a; outline: none; box-shadow: 0 0 0 3px rgba(238, 127, 10, 0.18); }

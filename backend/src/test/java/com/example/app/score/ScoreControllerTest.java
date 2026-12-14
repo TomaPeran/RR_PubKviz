@@ -49,8 +49,9 @@ class ScoreControllerTest {
         when(loginService.findActive(2L)).thenReturn(Optional.of(ORGANIZER));
         when(loginService.findActive(3L)).thenReturn(Optional.of(PARTICIPANT));
         scoreService = mock(ScoreService.class);
-        when(scoreService.save(eq(10L), any(), eq(ORGANIZER))).thenReturn(
-                new ScoreSheetResponse.TeamRow(30L, "Kvizaši", Map.of(5L, new BigDecimal("2.5")), new BigDecimal("2.5")));
+        when(scoreService.save(eq(10L), any(), eq(ORGANIZER))).thenReturn(new ScoreSheetResponse(10L, "Kviz", "in_progress",
+                List.of(), List.of(new ScoreSheetResponse.TeamRow(
+                        30L, "Kvizaši", Map.of(5L, new BigDecimal("2.5")), new BigDecimal("2.5"), 1))));
         mvc = MockMvcBuilders.standaloneSetup(new ScoreController(scoreService))
                 .addInterceptors(new AccessInterceptor(loginService, new ObjectMapper()))
                 .setControllerAdvice(new AuthExceptionHandler())
@@ -67,7 +68,8 @@ class ScoreControllerTest {
         mvc.perform(put("/api/quizzes/10/scores").session(sessionFor(2))
                         .contentType(MediaType.APPLICATION_JSON).content(body(points)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(2.5));
+                .andExpect(jsonPath("$.teams[0].total").value(2.5))
+                .andExpect(jsonPath("$.teams[0].rank").value(1));
         verify(scoreService).save(10L, new ScoreRequest(30L, 5L, new BigDecimal(points)), ORGANIZER);
     }
 
