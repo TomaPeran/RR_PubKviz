@@ -90,6 +90,9 @@ export const getRegisteredTeams = (quizId) => request(`/quizzes/${quizId}/regist
 /** Odgovor: { teamId, teamName, quiz } – quiz s novim brojem slobodnih mjesta. */
 export const registerTeam = (quizId, teamId) =>
   request(`/quizzes/${quizId}/registrations`, { method: 'POST', body: JSON.stringify({ teamId }) })
+/** Otkazuje prijavu tima (samo voditelj, prije početka kviza); odgovor je isti kao kod prijave. */
+export const cancelRegistration = (quizId, teamId) =>
+  request(`/quizzes/${quizId}/registrations/${teamId}`, { method: 'DELETE' })
 
 /**
  * Bodovi (samo organizator kviza): { quizId, quizName, quizStatus, questions: [{ id, position, text }],

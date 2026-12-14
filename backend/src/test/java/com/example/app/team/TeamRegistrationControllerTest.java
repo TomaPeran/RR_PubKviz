@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -85,6 +86,20 @@ class TeamRegistrationControllerTest {
                 .andExpect(jsonPath("$.registered").value(1))
                 .andExpect(jsonPath("$.maxTeams").value(8))
                 .andExpect(jsonPath("$.teams[0].memberCount").value(3));
+    }
+
+    @Test
+    void participantCancelsRegistration() throws Exception {
+        mvc.perform(delete("/api/quizzes/10/registrations/20").session(sessionFor(3)))
+                .andExpect(status().isOk());
+        verify(registrationService).cancel(10L, 20L, PARTICIPANT);
+    }
+
+    @Test
+    void organizerCannotCancelRegistrations() throws Exception {
+        mvc.perform(delete("/api/quizzes/10/registrations/20").session(sessionFor(2)))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(registrationService);
     }
 
     @Test

@@ -168,6 +168,8 @@ button:disabled { opacity: .6; cursor: default; }
 .quiz-register {display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border: 1px solid #eadfd3; border-radius: 14px; background: #fff; }
 .quiz-register h2 { margin: 0; font-size: 1.1rem; }
 .quiz-register p { margin: 0; }
+.quiz-register__teams { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.quiz-register__teams li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: 10px; background: #faf8f4; }
 
 /* Prikaz pitanja tijekom kviza */
 .quiz-play { display: flex; flex-direction: column; gap: 16px; }

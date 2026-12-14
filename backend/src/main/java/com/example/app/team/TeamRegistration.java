@@ -11,6 +11,7 @@ import java.time.OffsetDateTime;
 public class TeamRegistration {
 
     public static final String ACTIVE = "active";
+    public static final String CANCELLED = "cancelled";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -24,7 +25,7 @@ public class TeamRegistration {
     @JoinColumn(name = "quiz_id", nullable = false)
     private Quiz quiz;
 
-    @Column(name = "registered_at", nullable = false, updatable = false)
+    @Column(name = "registered_at", nullable = false)
     private OffsetDateTime registeredAt = OffsetDateTime.now();
 
     @Column(nullable = false)
@@ -35,6 +36,20 @@ public class TeamRegistration {
     public TeamRegistration(Team team, Quiz quiz) {
         this.team = team;
         this.quiz = quiz;
+    }
+
+    public boolean isActive() { return ACTIVE.equals(status); }
+
+    /** Otkazana prijava ostaje u bazi (povijest), ali više ne zauzima mjesto na kvizu. */
+    void cancel() { status = CANCELLED; }
+
+    /**
+     * Ponovna prijava nakon otkazivanja koristi isti redak, jer je par tim–kviz jedinstven
+     * i za otkazane prijave. Vrijeme prijave postaje sadašnje, pa tim ide na kraj popisa.
+     */
+    void reactivate() {
+        status = ACTIVE;
+        registeredAt = OffsetDateTime.now();
     }
 
     public Long getId() { return id; }
