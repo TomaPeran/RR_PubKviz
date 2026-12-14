@@ -36,6 +36,8 @@ export default function QuizDetailsPage() {
   if (!quiz) return <p className="panel__note">Učitavam…</p>
 
   const open = quiz.status === 'open'
+  // Pitanja se sudionicima prikazuju tek od početka kviza (isto pravilo provjerava i backend).
+  const started = quiz.status !== 'cancelled' && new Date(quiz.startsAt) <= new Date()
   return (
     <section className="quiz-details">
       <div className="page__head">
@@ -60,6 +62,10 @@ export default function QuizDetailsPage() {
           ? 'Prijava tima na kviz bit će dostupna uskoro.'
           : 'Na ovaj kviz više se ne mogu prijavljivati timovi.'}
       </p>
+
+      {started && (
+        <p><Link to={`/quizzes/play?quiz=${quiz.id}`} className="btn">Prikaži pitanja</Link></p>
+      )}
 
       <Link to="/quizzes" className="link">← Dostupni kvizovi</Link>
     </section>

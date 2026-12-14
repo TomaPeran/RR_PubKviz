@@ -82,6 +82,8 @@ export const removeTeamMember = (teamId, userId) =>
 
 /** Pitanja kviza: { quiz, questions }. */
 export const getQuizQuestions = (quizId) => request(`/quizzes/${quizId}/questions`)
+// Pitanja za prikaz tijekom kviza; correctAnswer dolazi samo organizatoru kviza.
+export const getQuizPlay = (quizId) => request(`/quizzes/${quizId}/play`)
 /** data = { text, answers: [4 teksta], correctAnswer: 0–3 } */
 export const addQuestion = (quizId, data) =>
   request(`/quizzes/${quizId}/questions`, { method: 'POST', body: JSON.stringify(data) })
