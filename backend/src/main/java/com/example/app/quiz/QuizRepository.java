@@ -39,6 +39,14 @@ public interface QuizRepository extends JpaRepository<Quiz, Long> {
     @EntityGraph(attributePaths = "organizer")
     List<Quiz> findByStatusAndStartsAtAfterOrderByStartsAtAsc(String status, OffsetDateTime now);
 
+    /** Svi kvizovi s organizatorom, najnoviji prvi (administratorski pregled). */
+    @EntityGraph(attributePaths = "organizer")
+    List<Quiz> findAllByOrderByStartsAtDescIdDesc();
+
+    /** Kvizovi u danom statusu s organizatorom, najnoviji prvi (administratorski pregled s filtrom). */
+    @EntityGraph(attributePaths = "organizer")
+    List<Quiz> findByStatusOrderByStartsAtDescIdDesc(String status);
+
     /** Kviz zajedno s organizatorom (za stranicu s detaljima). */
     @EntityGraph(attributePaths = "organizer")
     Optional<Quiz> findWithOrganizerById(Long id);
