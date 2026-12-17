@@ -1,11 +1,13 @@
 package com.example.app.category;
 
 import com.example.app.auth.FieldErrorsException;
+import com.example.app.quiz.Question;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,15 +30,45 @@ public class CategoryService {
         this.categories = categories;
     }
 
+    /**
+     * Sve kategorije s brojem pitanja, ukupno i po težini. Broje se pitanja kako se prikazuju u popisima
+     * (kopija istog pitanja u drugom kvizu broji se jednom), pa broj uvijek odgovara popisu.
+     */
     @Transactional(readOnly = true)
     public List<CategoryResponse> list() {
-        Map<Long, Long> counts = new HashMap<>();
-        for (Object[] row : categories.countQuestionsPerCategory()) {
-            counts.put((Long) row[0], (Long) row[1]);
-        }
+        Map<Long, List<CategoryQuestionsResponse.Item>> bank = new HashMap<>();
+        allQuestions().forEach(c -> bank.put(c.categoryId(), c.questions()));
         return categories.findAllByName().stream()
-                .map(c -> CategoryResponse.from(c, counts.getOrDefault(c.getId(), 0L)))
+                .map(c -> CategoryResponse.from(c, bank.getOrDefault(c.getId(), List.of())))
                 .toList();
+    }
+
+    /**
+     * Sva pitanja svih kategorija s točnim odgovorom, razvrstana po kategoriji (samo kategorije koje imaju
+     * pitanja). Unutar kategorije ista pravila kao {@link #questions}: kopije istog pitanja prikazuju se jednom.
+     */
+    @Transactional(readOnly = true)
+    public List<CategoryQuestionsResponse> allQuestions() {
+        Map<Long, List<Question>> byCategory = new LinkedHashMap<>();
+        for (Question question : categories.findAllQuestions()) {
+            byCategory.computeIfAbsent(question.getCategory().getId(), id -> new ArrayList<>()).add(question);
+        }
+        return byCategory.values().stream()
+                .map(qs -> {
+                    Category c = qs.get(0).getCategory();
+                    return new CategoryQuestionsResponse(c.getId(), c.getName(), unique(qs));
+                })
+                .toList();
+    }
+
+    /** Pitanje kopirano u više kvizova prikazuje se jednom (isti tekst, tip i točan odgovor). */
+    private static List<CategoryQuestionsResponse.Item> unique(List<Question> questions) {
+        Map<String, CategoryQuestionsResponse.Item> unique = new LinkedHashMap<>();
+        for (Question question : questions) {
+            CategoryQuestionsResponse.Item item = CategoryQuestionsResponse.Item.from(question);
+            unique.putIfAbsent(item.sameQuestionKey(), item);
+        }
+        return List.copyOf(unique.values());
     }
 
     /**
@@ -47,13 +79,7 @@ public class CategoryService {
     public CategoryQuestionsResponse questions(Long id) {
         Category category = categories.findById(id)
                 .orElseThrow(() -> new FieldErrorsException(HttpStatus.NOT_FOUND, Map.of("form", NOT_FOUND)));
-        // Pitanje kopirano u više kvizova prikazuje se jednom (isti tekst, tip i točan odgovor).
-        Map<String, CategoryQuestionsResponse.Item> unique = new LinkedHashMap<>();
-        for (var question : categories.findQuestions(id)) {
-            CategoryQuestionsResponse.Item item = CategoryQuestionsResponse.Item.from(question);
-            unique.putIfAbsent(item.sameQuestionKey(), item);
-        }
-        return new CategoryQuestionsResponse(category.getId(), category.getName(), List.copyOf(unique.values()));
+        return new CategoryQuestionsResponse(category.getId(), category.getName(), unique(categories.findQuestions(id)));
     }
 
     /** Nova kategorija; naziv je jedinstven bez obzira na velika i mala slova. */
@@ -64,7 +90,7 @@ public class CategoryService {
             throw error(HttpStatus.CONFLICT, "name", NAME_TAKEN);
         }
         try {
-            return CategoryResponse.from(categories.saveAndFlush(new Category(name)), 0);
+            return CategoryResponse.from(categories.saveAndFlush(new Category(name)), List.of());
         } catch (DataIntegrityViolationException e) {
             // Isti naziv spremljen u međuvremenu iz drugog zahtjeva (indeks uq_category_name_lower).
             throw error(HttpStatus.CONFLICT, "name", NAME_TAKEN);
@@ -85,7 +111,7 @@ public class CategoryService {
         } catch (DataIntegrityViolationException e) {
             throw error(HttpStatus.CONFLICT, "name", NAME_TAKEN);
         }
-        return CategoryResponse.from(category, categories.countQuestions(id));
+        return CategoryResponse.from(category, unique(categories.findQuestions(id)));
     }
 
     /** Brisanje; nije dopušteno dok kategoriju koristi ijedno pitanje. */
