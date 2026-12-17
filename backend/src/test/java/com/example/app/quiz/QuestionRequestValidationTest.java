@@ -65,18 +65,30 @@ class QuestionRequestValidationTest {
     @Test
     void unknownTypeIsRejected() {
         assertEquals(Set.of("type"),
-                invalidFields(new QuestionRequest("P?", FOUR, 0, 1L, "essay", null)));
+                invalidFields(new QuestionRequest("P?", FOUR, 0, 1L, "essay", null, null)));
     }
 
     @Test
     void explicitChoiceTypeKeepsChoiceRules() {
-        assertTrue(invalidFields(new QuestionRequest("P?", FOUR, 0, 1L, Question.CHOICE, null)).isEmpty());
+        assertTrue(invalidFields(new QuestionRequest("P?", FOUR, 0, 1L, Question.CHOICE, null, null)).isEmpty());
         assertEquals(Set.of("answers", "correctAnswer"),
-                invalidFields(new QuestionRequest("P?", null, null, 1L, Question.CHOICE, null)));
+                invalidFields(new QuestionRequest("P?", null, null, 1L, Question.CHOICE, null, null)));
     }
 
     @Test
     void categoryIsRequired() {
         assertEquals(Set.of("categoryId"), invalidFields(new QuestionRequest("P?", FOUR, 0, null)));
+    }
+
+    @Test
+    void difficultyIsOptionalButMustBeOneOfThree() {
+        QuestionRequest choice = new QuestionRequest("P?", FOUR, 0, 1L);
+        for (String d : new String[] {Question.ELEMENTARY, Question.HIGH_SCHOOL, Question.UNIVERSITY}) {
+            assertTrue(invalidFields(choice.withDifficulty(d)).isEmpty(), d);
+            assertTrue(invalidFields(QuestionRequest.text("P?", "Osijek", 1L).withDifficulty(d)).isEmpty(), d);
+        }
+        assertEquals(Set.of("difficulty"), invalidFields(choice.withDifficulty("phd")));
+        assertEquals(Set.of("difficulty", "textAnswer"),
+                invalidFields(QuestionRequest.text("P?", " ", 1L).withDifficulty("")));
     }
 }

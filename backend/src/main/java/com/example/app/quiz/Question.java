@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 @Entity
 @Table(name = "question")
@@ -14,6 +15,12 @@ public class Question {
     public static final String CHOICE = "choice";
     /** Natjecatelj sam upisuje odgovor; točan je u {@code textAnswer}. */
     public static final String TEXT = "text";
+
+    /** Težine pitanja (osnovna škola, srednja škola, fakultet), iste kao u CHECK uvjetu migracije V10. */
+    public static final String ELEMENTARY = "elementary";
+    public static final String HIGH_SCHOOL = "high_school";
+    public static final String UNIVERSITY = "university";
+    static final Set<String> DIFFICULTIES = Set.of(ELEMENTARY, HIGH_SCHOOL, UNIVERSITY);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -43,6 +50,9 @@ public class Question {
     /** Točan odgovor pitanja s upisom; null za pitanje s ponuđenim odgovorima. */
     @Column(name = "text_answer")
     private String textAnswer;
+
+    /** Jedna od {@link #DIFFICULTIES}; null za pitanja kojima težina nije odabrana (npr. starija od V10). */
+    private String difficulty;
 
     @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position ASC")
@@ -96,15 +106,26 @@ public class Question {
         options.clear();
     }
 
-    /** Novo pitanje s istim tekstom, kategorijom, tipom i odgovorima, na danom mjestu u drugom kvizu. */
+    void changeDifficulty(String difficulty) {
+        this.difficulty = difficulty;
+    }
+
+    /** Novo pitanje s istim tekstom, kategorijom, tipom, težinom i odgovorima, na danom mjestu u drugom kvizu. */
     Question copyTo(Quiz target, long position) {
-        if (isText()) return new Question(target, category, text, position, textAnswer);
+        Question copy = isText()
+                ? new Question(target, category, text, position, textAnswer)
+                : new Question(target, category, text, position,
+                        options.stream().map(AnswerOption::getText).toList(), correctIndex());
+        copy.difficulty = difficulty;
+        return copy;
+    }
+
+    private int correctIndex() {
         int correct = 0;
         for (int i = 0; i < options.size(); i++) {
             if (options.get(i).isCorrect()) correct = i;
         }
-        return new Question(target, category, text, position,
-                options.stream().map(AnswerOption::getText).toList(), correct);
+        return correct;
     }
 
     public boolean isText() { return TEXT.equals(type); }
@@ -130,4 +151,5 @@ public class Question {
     public List<AnswerOption> getOptions() { return options; }
     public String getType() { return type; }
     public String getTextAnswer() { return textAnswer; }
+    public String getDifficulty() { return difficulty; }
 }

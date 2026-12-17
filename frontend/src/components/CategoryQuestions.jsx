@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { getCategoryQuestions, copyQuestion, ApiError } from '../api.js'
+import DifficultyBadge from './DifficultyBadge.jsx'
 
 /**
  * Padajući popis pitanja jedne kategorije (izvorni <details>): pitanje, točan odgovor i "Dodaj u svoj kviz".
@@ -29,7 +30,9 @@ export default function CategoryQuestions({ category, targets, onCopied }) {
   }
 
   return (
-    <details ref={detailsRef} className="category-questions" onToggle={(e) => setOpen(e.currentTarget.open)}>
+    // Isti `name` na svim popisima: preglednik zatvara otvoreni kad se otvori drugi (isključivi accordion).
+    <details ref={detailsRef} name="category-questions" className="category-questions"
+             onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>Pitanja u kategoriji „{category.name}“</summary>
       <div className="category-questions__body">
         {error && <p className="panel__error">{error}</p>}
@@ -60,7 +63,9 @@ function QuestionRow({ question, targets, onCopied }) {
   return (
     <li className="category-questions__item">
       <div className="category-questions__qa">
-        <span className="category-questions__text">{question.text}</span>
+        <span className="category-questions__text">
+          {question.text}{' '}<DifficultyBadge value={question.difficulty} />
+        </span>
         <span className="category-questions__answer">Točan odgovor: <strong>{question.correctAnswer}</strong></span>
       </div>
       {!picking && (

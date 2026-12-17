@@ -13,7 +13,8 @@ import java.util.List;
  *       dolazi pod ključem "answers[0]" … "answers[3]"</li>
  *   <li>text: točan odgovor u {@code textAnswer}; {@code answers} i {@code correctAnswer} se ne šalju</li>
  * </ul>
- * Pravila koja ovise o tipu provjerava {@link ValidQuestion}. Svako pitanje ima kategoriju (T-16).
+ * Pravila koja ovise o tipu provjerava {@link ValidQuestion}. Svako pitanje ima kategoriju (T-16);
+ * težina nije obavezna, a ako se pošalje mora biti jedna od tri poznate.
  */
 @ValidQuestion
 public record QuestionRequest(
@@ -32,16 +33,24 @@ public record QuestionRequest(
         String type,
 
         @Size(max = 100, message = "Točan odgovor može imati najviše 100 znakova")
-        String textAnswer
+        String textAnswer,
+
+        /** Težina ({@link Question#ELEMENTARY}, {@link Question#HIGH_SCHOOL}, {@link Question#UNIVERSITY}) ili null. */
+        String difficulty
 ) {
-    /** Pitanje s četiri ponuđena odgovora (dosadašnji oblik zahtjeva). */
+    /** Pitanje s četiri ponuđena odgovora (dosadašnji oblik zahtjeva), bez težine. */
     public QuestionRequest(String text, List<String> answers, Integer correctAnswer, Long categoryId) {
-        this(text, answers, correctAnswer, categoryId, null, null);
+        this(text, answers, correctAnswer, categoryId, null, null, null);
     }
 
-    /** Pitanje s upisom odgovora. */
+    /** Pitanje s upisom odgovora, bez težine. */
     public static QuestionRequest text(String text, String textAnswer, Long categoryId) {
-        return new QuestionRequest(text, null, null, categoryId, Question.TEXT, textAnswer);
+        return new QuestionRequest(text, null, null, categoryId, Question.TEXT, textAnswer, null);
+    }
+
+    /** Isti zahtjev s danom težinom. */
+    public QuestionRequest withDifficulty(String difficulty) {
+        return new QuestionRequest(text, answers, correctAnswer, categoryId, type, textAnswer, difficulty);
     }
 
     boolean isText() {

@@ -92,12 +92,13 @@ class CategoryControllerTest {
     @Test
     void organizerSeesQuestionsOfCategory() throws Exception {
         when(categoryService.questions(7L)).thenReturn(new CategoryQuestionsResponse(7L, "Znanost",
-                List.of(new CategoryQuestionsResponse.Item(40L, "Kemijski znak za zlato?", "text", "Au"))));
+                List.of(new CategoryQuestionsResponse.Item(40L, "Kemijski znak za zlato?", "text", "Au", "elementary"))));
 
         mvc.perform(get("/api/categories/7/questions").session(sessionFor(2)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.questions[0].text").value("Kemijski znak za zlato?"))
-                .andExpect(jsonPath("$.questions[0].correctAnswer").value("Au"));
+                .andExpect(jsonPath("$.questions[0].correctAnswer").value("Au"))
+                .andExpect(jsonPath("$.questions[0].difficulty").value("elementary"));
     }
 
 }

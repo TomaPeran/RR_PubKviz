@@ -111,6 +111,48 @@ class QuestionServiceTest {
         assertTrue(q.getOptions().get(3).isCorrect());
     }
 
+    // ---- težina pitanja ----
+
+    @Test
+    void difficultyIsSavedWithNewQuestionAndIsOptional() {
+        QuestionResponse response = service.add(10L,
+                new QuestionRequest("P?", ANSWERS, 0, 1L).withDifficulty(Question.ELEMENTARY), ORGANIZER);
+
+        assertEquals(Question.ELEMENTARY, saved().getDifficulty());
+        assertEquals(Question.ELEMENTARY, response.difficulty());
+
+        QuestionResponse without = service.add(10L, QuestionRequest.text("P2?", "Osijek", 1L), ORGANIZER);
+        assertNull(without.difficulty());
+    }
+
+    @Test
+    void editChangesDifficultyOfBothQuestionTypes() {
+        Question q = new Question(quiz, CATEGORY, "P?", 1, ANSWERS, 0);
+        when(questions.findByIdAndQuizId(7L, 10L)).thenReturn(Optional.of(q));
+
+        QuestionResponse response = service.update(10L, 7L,
+                new QuestionRequest("P?", ANSWERS, 0, 1L).withDifficulty(Question.UNIVERSITY), ORGANIZER);
+        assertEquals(Question.UNIVERSITY, q.getDifficulty());
+        assertEquals(Question.UNIVERSITY, response.difficulty());
+
+        service.update(10L, 7L, QuestionRequest.text("P?", "Zagreb", 1L).withDifficulty(Question.HIGH_SCHOOL), ORGANIZER);
+        assertEquals(Question.HIGH_SCHOOL, q.getDifficulty());
+
+        service.update(10L, 7L, QuestionRequest.text("P?", "Zagreb", 1L), ORGANIZER);
+        assertNull(q.getDifficulty(), "težina se može i ukloniti");
+    }
+
+    @Test
+    void copyKeepsDifficulty() {
+        Question source = new Question(quiz, CATEGORY, "Grad na Dravi?", 1, "Osijek");
+        source.changeDifficulty(Question.HIGH_SCHOOL);
+        source(source);
+
+        service.copy(10L, 50L, ORGANIZER);
+
+        assertEquals(Question.HIGH_SCHOOL, saved().getDifficulty());
+    }
+
     // ---- kopiranje pitanja iz popisa kategorije ----
 
     private Question source(Question q) {

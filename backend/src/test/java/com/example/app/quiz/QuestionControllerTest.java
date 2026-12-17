@@ -53,7 +53,7 @@ class QuestionControllerTest {
         questionService = mock(QuestionService.class);
         when(questionService.add(eq(10L), any(), any())).thenReturn(new QuestionResponse(
                 7L, 1L, "Glavni grad Hrvatske?", 1L, List.of("Zagreb", "Split", "Rijeka", "Osijek"), 0, 1L, "Geografija",
-                Question.CHOICE, null));
+                Question.CHOICE, null, null));
 
         mvc = MockMvcBuilders.standaloneSetup(new QuestionController(questionService))
                 .addInterceptors(new AccessInterceptor(loginService, new ObjectMapper()))
@@ -88,12 +88,13 @@ class QuestionControllerTest {
     void organizerCanEditAndDeleteQuestion() throws Exception {
         when(questionService.update(eq(10L), eq(7L), any(), any())).thenReturn(new QuestionResponse(
                 7L, 1L, "Glavni grad Hrvatske?", 1L, List.of("Zagreb", "Split", "Rijeka", "Osijek"), 0, 1L, "Geografija",
-                Question.CHOICE, null));
+                Question.CHOICE, null, Question.UNIVERSITY));
 
         mvc.perform(put("/api/quizzes/10/questions/7").session(sessionFor(2))
                         .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(7));
+                .andExpect(jsonPath("$.id").value(7))
+                .andExpect(jsonPath("$.difficulty").value("university"));
         mvc.perform(delete("/api/quizzes/10/questions/7").session(sessionFor(2)))
                 .andExpect(status().isNoContent());
 
@@ -150,6 +151,26 @@ class QuestionControllerTest {
                 .andExpect(status().isCreated());
         verify(questionService).add(eq(10L), eq(QuestionRequest.text("Glavni grad Hrvatske?", "Zagreb", 1L)),
                 eq(ORGANIZER));
+    }
+
+    @Test
+    void difficultyIsPassedToServiceAndUnknownOneIsRejected() throws Exception {
+        String body = """
+                {"text":"Glavni grad Hrvatske?","type":"text","textAnswer":"Zagreb","categoryId":1,"difficulty":"%s"}
+                """;
+
+        mvc.perform(post("/api/quizzes/10/questions").session(sessionFor(2))
+                        .contentType(MediaType.APPLICATION_JSON).content(body.formatted("high_school")))
+                .andExpect(status().isCreated());
+        verify(questionService).add(eq(10L),
+                eq(QuestionRequest.text("Glavni grad Hrvatske?", "Zagreb", 1L).withDifficulty(Question.HIGH_SCHOOL)),
+                eq(ORGANIZER));
+
+        mvc.perform(put("/api/quizzes/10/questions/7").session(sessionFor(2))
+                        .contentType(MediaType.APPLICATION_JSON).content(body.formatted("doktorat")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.difficulty").value("Odaberi osnovnu školu, srednju školu ili fakultet"));
+        verify(questionService, never()).update(any(), any(), any(), any());
     }
 
     @Test

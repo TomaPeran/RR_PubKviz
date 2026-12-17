@@ -5,6 +5,7 @@ import { quizStatusLabel, formatQuizDate, isQuizEditable } from '../quiz.js'
 import QuestionForm, { LETTERS } from '../components/QuestionForm.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import AnswerMask, { maskAnswer } from '../components/AnswerMask.jsx'
+import DifficultyBadge from '../components/DifficultyBadge.jsx'
 
 const formError = (err, fallback) =>
   err instanceof ApiError && err.fieldErrors.form ? err.fieldErrors.form : fallback
@@ -210,7 +211,8 @@ function QuestionItem({ question, editable, beingEdited, onEdit, onDelete }) {
     <li className={`question-card${beingEdited ? ' question-card--editing' : ''}`}
         id={`question-${question.id}`} value={question.position}>
       <strong>{question.text}</strong>{' '}
-      <span className="badge badge--category">{question.categoryName}</span>
+      <span className="badge badge--category">{question.categoryName}</span>{' '}
+      <DifficultyBadge value={question.difficulty} />{' '}
       {question.type === 'text' && <span className="badge">Upis odgovora</span>}
       {question.type === 'text' ? (
         <p className="question-card__text-answer">

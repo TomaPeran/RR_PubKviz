@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { addQuestion, updateQuestion, ApiError } from '../api.js'
 import AnswerMask, { maskAnswer } from './AnswerMask.jsx'
+import { DIFFICULTIES } from '../quiz.js'
 
 export const LETTERS = ['A', 'B', 'C', 'D']
-const EMPTY = { type: 'choice', text: '', answers: ['', '', '', ''], correctAnswer: null, textAnswer: '', categoryId: '' }
+// Težina '' znači "nije određena" (na backend ide kao null).
+const EMPTY = {
+  type: 'choice', text: '', answers: ['', '', '', ''], correctAnswer: null, textAnswer: '', categoryId: '', difficulty: '',
+}
 
 // Iste provjere kao na backendu (QuestionRequest.java), da korisnik grešku vidi odmah.
 // Greške odgovora su pod ključevima "answers[0]"…"answers[3]", kao što ih vraća backend.
@@ -42,12 +46,13 @@ function initialValues(q) {
     correctAnswer: text ? null : q.correctAnswer,
     textAnswer: q.textAnswer ?? '',
     categoryId: String(q.categoryId),
+    difficulty: q.difficulty ?? '',
   }
 }
 
 /** Tijelo zahtjeva: šalju se samo polja koja pripadaju odabranom tipu. */
 function payload(v) {
-  const base = { type: v.type, text: v.text, categoryId: Number(v.categoryId) }
+  const base = { type: v.type, text: v.text, categoryId: Number(v.categoryId), difficulty: v.difficulty || null }
   return v.type === 'text'
     ? { ...base, textAnswer: v.textAnswer }
     : { ...base, answers: v.answers, correctAnswer: v.correctAnswer }
@@ -96,8 +101,8 @@ export default function QuestionForm({ quizId, categories, editing, onSaved, onC
       const saved = editing
         ? await updateQuestion(quizId, editing.id, payload(values))
         : await addQuestion(quizId, payload(values))
-      // Nakon dodavanja kategorija i tip ostaju – pitanja se obično dodaju po nekoliko istih.
-      if (!editing) setValues({ ...EMPTY, type: values.type, categoryId: values.categoryId })
+      // Nakon dodavanja kategorija, tip i težina ostaju – pitanja se obično dodaju po nekoliko istih.
+      if (!editing) setValues({ ...EMPTY, type: values.type, categoryId: values.categoryId, difficulty: values.difficulty })
       onSaved(saved)
     } catch (err) {
       if (err instanceof ApiError && Object.keys(err.fieldErrors).length) {
@@ -140,6 +145,9 @@ export default function QuestionForm({ quizId, categories, editing, onSaved, onC
         </div>
         {errors.categoryId && <span className="field__error" id="categoryId-error">{errors.categoryId}</span>}
       </div>
+
+      <DifficultyPicker value={values.difficulty} error={errors.difficulty}
+                        onChange={(difficulty) => set('difficulty', difficulty)} />
 
       <TypePicker value={values.type} onChange={(type) => set('type', type)} />
 
@@ -187,6 +195,26 @@ function TypePicker({ value, onChange }) {
           </span>
         </label>
       ))}
+    </fieldset>
+  )
+}
+
+// "Nije određena" je i opcija, jer se odabrani radio gumb inače ne može poništiti.
+const DIFFICULTY_OPTIONS = [...DIFFICULTIES, { value: '', label: 'Nije određena' }]
+
+function DifficultyPicker({ value, error, onChange }) {
+  return (
+    <fieldset className="question-type question-difficulty"
+              aria-describedby={error ? 'difficulty-error' : undefined}>
+      <legend className="field__label">Težina pitanja</legend>
+      {DIFFICULTY_OPTIONS.map((d) => (
+        <label key={d.value} className="question-type__option">
+          <input type="radio" name="difficulty" value={d.value} checked={value === d.value}
+                 aria-invalid={!!error} onChange={() => onChange(d.value)} />
+          <span>{d.label}</span>
+        </label>
+      ))}
+      {error && <span className="field__error" id="difficulty-error">{error}</span>}
     </fieldset>
   )
 }

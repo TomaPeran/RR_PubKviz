@@ -296,6 +296,11 @@ button:disabled { opacity: .6; cursor: default; }
 }
 .field__control select[aria-invalid="true"] { border-color: #c62828; background: #fffafa; }
 .badge--category { background: #eef0fb; color: #3c3489; font-weight: 600; vertical-align: middle; }
+/* Težina pitanja: od svjetlije prema tamnijoj, uz tekst, pa boja nije jedini znak razine. */
+.badge--difficulty { vertical-align: middle; }
+.badge--elementary { background: #edf7ee; color: #2e6b32; }
+.badge--high_school { background: #fff1e0; color: #8a4500; }
+.badge--university { background: #fdecea; color: #a12a1f; }
 
 /* Administratorski pregled korisnika */
 .users { margin-top: 2rem; }
