@@ -129,4 +129,83 @@ class QuizPlayServiceTest {
 
         assertFailure(e, HttpStatus.NOT_FOUND, QuizService.NOT_FOUND);
     }
+
+    // ---- pitanja s upisom odgovora ----
+
+    private Question textQuestion(Quiz quiz) {
+        Question q = new Question(quiz, CATEGORY, "Grad na Dravi?", 3, "Osijek");
+        when(questions.findByIdAndQuizId(30L, 10L)).thenReturn(Optional.of(q));
+        when(questions.findByQuizIdOrderByPositionAsc(10L)).thenReturn(List.of(q));
+        return q;
+    }
+
+    @Test
+    void participantSeesOnlyMaskOfTextAnswer() throws Exception {
+        Quiz quiz = quiz(OffsetDateTime.now().minusMinutes(5));
+        quiz.start();
+        textQuestion(quiz);
+
+        QuizPlayResponse.PlayQuestion q = service.play(10L, PARTICIPANT).questions().get(0);
+
+        assertEquals(Question.TEXT, q.type());
+        assertEquals("______", q.answerMask());
+        assertNull(q.textAnswer());
+        assertNull(q.answers());
+        String json = new ObjectMapper().writeValueAsString(q);
+        assertFalse(json.contains("Osijek"), json);
+    }
+
+    @Test
+    void organizerSeesTextAnswerAndMask() {
+        textQuestion(quiz(OffsetDateTime.now().plusDays(1)));
+
+        QuizPlayResponse.PlayQuestion q = service.play(10L, ORGANIZER).questions().get(0);
+
+        assertEquals("Osijek", q.textAnswer());
+        assertEquals("______", q.answerMask());
+    }
+
+    @Test
+    void typedAnswerIsCheckedAgainstCorrectOne() {
+        Quiz quiz = quiz(OffsetDateTime.now().minusMinutes(5));
+        quiz.start();
+        textQuestion(quiz);
+
+        assertTrue(service.check(10L, 30L, " osijek ", PARTICIPANT).correct());
+        assertFalse(service.check(10L, 30L, "Vukovar", PARTICIPANT).correct());
+    }
+
+    @Test
+    void answersCannotBeCheckedBeforeStart() {
+        textQuestion(quiz(OffsetDateTime.now().plusHours(1)));
+
+        FieldErrorsException e = assertThrows(FieldErrorsException.class,
+                () -> service.check(10L, 30L, "Osijek", PARTICIPANT));
+
+        assertFailure(e, HttpStatus.CONFLICT, QuizPlayService.NOT_STARTED);
+    }
+
+    @Test
+    void choiceQuestionHasNoTypedAnswerToCheck() {
+        Quiz quiz = quiz(OffsetDateTime.now().minusMinutes(5));
+        quiz.start();
+        when(questions.findByIdAndQuizId(31L, 10L))
+                .thenReturn(Optional.of(new Question(quiz, CATEGORY, "Glavni grad?", 1, ANSWERS, 0)));
+
+        FieldErrorsException e = assertThrows(FieldErrorsException.class,
+                () -> service.check(10L, 31L, "Zagreb", PARTICIPANT));
+
+        assertFailure(e, HttpStatus.BAD_REQUEST, QuizPlayService.NOT_TEXT_QUESTION);
+    }
+
+    @Test
+    void questionOfOtherQuizIsNotFound() {
+        quiz(OffsetDateTime.now().minusMinutes(5)).start();
+        when(questions.findByIdAndQuizId(77L, 10L)).thenReturn(Optional.empty());
+
+        FieldErrorsException e = assertThrows(FieldErrorsException.class,
+                () -> service.check(10L, 77L, "Osijek", PARTICIPANT));
+
+        assertFailure(e, HttpStatus.NOT_FOUND, QuestionService.QUESTION_NOT_FOUND);
+    }
 }
