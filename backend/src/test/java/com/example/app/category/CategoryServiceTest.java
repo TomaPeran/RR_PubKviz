@@ -81,18 +81,61 @@ class CategoryServiceTest {
         assertFailure(e, HttpStatus.NOT_FOUND, "form", CategoryService.NOT_FOUND);
     }
 
+    private static Map<String, Long> counts(long elementary, long highSchool, long university, long none) {
+        return Map.of(Question.ELEMENTARY, elementary, Question.HIGH_SCHOOL, highSchool,
+                Question.UNIVERSITY, university, CategoryResponse.NO_DIFFICULTY, none);
+    }
+
+    /** Težina se postavlja samo kroz QuestionService (paket quiz), pa je ovdje glumi spy. */
+    private static Question withDifficulty(Question q, String difficulty) {
+        Question spy = spy(q);
+        doReturn(difficulty).when(spy).getDifficulty();
+        return spy;
+    }
+
     @Test
-    void listShowsQuestionCountPerCategory() {
+    void listCountsShownQuestionsInTotalAndPerDifficulty() {
         Category history = spy(new Category("Povijest"));
         Category sport = spy(new Category("Sport"));
         doReturn(1L).when(history).getId();
         doReturn(2L).when(sport).getId();
+        Quiz a = new Quiz(mock(User.class), "A", null, OffsetDateTime.now(), "Pub", 8);
+        Quiz b = new Quiz(mock(User.class), "B", null, OffsetDateTime.now(), "Pub", 8);
         when(categories.findAllByName()).thenReturn(List.of(history, sport));
-        when(categories.countQuestionsPerCategory()).thenReturn(List.<Object[]>of(new Object[]{1L, 3L}));
+        List<Question> questions = List.of(
+                withDifficulty(new Question(a, history, "Godina pada Vukovara?", 1, "1991"), Question.ELEMENTARY),
+                withDifficulty(new Question(b, history, "Godina pada Vukovara?", 1, "1991"), Question.ELEMENTARY),
+                withDifficulty(new Question(a, history, "Prvi hrvatski kralj?", 2, "Tomislav"), Question.ELEMENTARY),
+                withDifficulty(new Question(a, history, "Godina Bitke kod Siska?", 3, "1593"), Question.UNIVERSITY),
+                new Question(a, history, "Gdje je okrunjen Tomislav?", 4, "Duvanjsko polje"));
+        when(categories.findAllQuestions()).thenReturn(questions);
 
         List<CategoryResponse> list = service.list();
 
-        assertEquals(List.of(new CategoryResponse(1L, "Povijest", 3), new CategoryResponse(2L, "Sport", 0)), list);
+        // Kopija pitanja o Vukovaru (kviz B) broji se jednom, kao što se i prikazuje jednom.
+        assertEquals(List.of(new CategoryResponse(1L, "Povijest", 4, counts(2, 0, 1, 1)),
+                new CategoryResponse(2L, "Sport", 0, counts(0, 0, 0, 0))), list);
+    }
+
+    @Test
+    void allQuestionsAreGroupedByCategoryWithCopiesShownOnce() {
+        Category science = spy(new Category("Znanost"));
+        Category sport = spy(new Category("Sport"));
+        doReturn(1L).when(science).getId();
+        doReturn(2L).when(sport).getId();
+        Quiz a = new Quiz(mock(User.class), "A", null, OffsetDateTime.now(), "Pub", 8);
+        Quiz b = new Quiz(mock(User.class), "B", null, OffsetDateTime.now(), "Pub", 8);
+        List<Question> questions = List.of(
+                new Question(a, sport, "Koliko igrača ima nogometna momčad?", 2, "11"),
+                withDifficulty(new Question(a, science, "Kemijski znak za zlato?", 1, "Au"), Question.HIGH_SCHOOL),
+                new Question(b, science, "Kemijski znak za zlato?", 1, "Au"));
+        when(categories.findAllQuestions()).thenReturn(questions);
+
+        List<CategoryQuestionsResponse> all = service.allQuestions();
+
+        assertEquals(List.of("Sport", "Znanost"), all.stream().map(CategoryQuestionsResponse::categoryName).toList());
+        assertEquals(1, all.get(1).questions().size(), "kopija u kvizu B prikazuje se jednom");
+        assertEquals(Question.HIGH_SCHOOL, all.get(1).questions().get(0).difficulty());
     }
 
     @Test
@@ -101,6 +144,7 @@ class CategoryServiceTest {
 
         assertEquals("Znanost", created.name());
         assertEquals(0, created.questionCount());
+        assertEquals(counts(0, 0, 0, 0), created.difficultyCounts());
     }
 
     @Test
@@ -127,13 +171,18 @@ class CategoryServiceTest {
     @Test
     void organizerRenamesCategoryAndQuestionsStayInIt() {
         Category category = new Category("Povjest");
+        Quiz quiz = new Quiz(mock(User.class), "A", null, OffsetDateTime.now(), "Pub", 8);
         when(categories.findById(1L)).thenReturn(Optional.of(category));
-        when(categories.countQuestions(1L)).thenReturn(4L);
+        List<Question> questions = List.of(
+                withDifficulty(new Question(quiz, category, "Prvi hrvatski kralj?", 1, "Tomislav"), Question.HIGH_SCHOOL),
+                new Question(quiz, category, "Godina pada Vukovara?", 2, "1991"));
+        when(categories.findQuestions(1L)).thenReturn(questions);
 
         CategoryResponse renamed = service.rename(1L, new CategoryRequest(" Povijest "));
 
         assertEquals("Povijest", category.getName());
-        assertEquals(4, renamed.questionCount());
+        assertEquals(2, renamed.questionCount());
+        assertEquals(counts(0, 1, 0, 1), renamed.difficultyCounts());
     }
 
     @Test
