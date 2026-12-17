@@ -131,6 +131,9 @@ export const saveScore = (quizId, registrationId, questionId, points) =>
 export const getQuizQuestions = (quizId) => request(`/quizzes/${quizId}/questions`)
 // Pitanja za prikaz tijekom kviza; correctAnswer dolazi samo organizatoru kviza.
 export const getQuizPlay = (quizId) => request(`/quizzes/${quizId}/play`)
+/** Provjera upisanog odgovora na pitanje s upisom; vraća samo { correct }, nikad točan odgovor. */
+export const checkTextAnswer = (quizId, questionId, answer) =>
+  request(`/quizzes/${quizId}/play/${questionId}/check`, { method: 'POST', body: JSON.stringify({ answer }) })
 /** data = { text, answers: [4 teksta], correctAnswer: 0–3 } */
 export const addQuestion = (quizId, data) =>
   request(`/quizzes/${quizId}/questions`, { method: 'POST', body: JSON.stringify(data) })

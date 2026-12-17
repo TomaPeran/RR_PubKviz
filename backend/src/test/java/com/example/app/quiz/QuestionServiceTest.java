@@ -78,6 +78,40 @@ class QuestionServiceTest {
     }
 
     @Test
+    void textQuestionIsSavedWithCorrectAnswerAndNoOptions() {
+        QuestionResponse response = service.add(10L,
+                QuestionRequest.text(" Grad na Dravi? ", "  Osijek ", 1L), ORGANIZER);
+
+        Question q = saved();
+        assertEquals(Question.TEXT, q.getType());
+        assertEquals("Grad na Dravi?", q.getText());
+        assertEquals("Osijek", q.getTextAnswer());
+        assertTrue(q.getOptions().isEmpty());
+        assertEquals(Question.TEXT, response.type());
+        assertEquals("Osijek", response.textAnswer());
+        assertEquals(-1, response.correctAnswer());
+    }
+
+    @Test
+    void choiceQuestionCanBecomeTextQuestionAndBack() {
+        Question q = new Question(quiz, CATEGORY, "P?", 1, ANSWERS, 0);
+        when(questions.findByIdAndQuizId(7L, 10L)).thenReturn(Optional.of(q));
+
+        service.update(10L, 7L, QuestionRequest.text("P?", "Zagreb", 1L), ORGANIZER);
+
+        assertEquals(Question.TEXT, q.getType());
+        assertEquals("Zagreb", q.getTextAnswer());
+        assertTrue(q.getOptions().isEmpty(), "ponuđeni odgovori se brišu");
+
+        service.update(10L, 7L, new QuestionRequest("P?", ANSWERS, 3, 1L), ORGANIZER);
+
+        assertEquals(Question.CHOICE, q.getType());
+        assertNull(q.getTextAnswer());
+        assertEquals(ANSWERS, q.getOptions().stream().map(AnswerOption::getText).toList());
+        assertTrue(q.getOptions().get(3).isCorrect());
+    }
+
+    @Test
     void newQuestionGoesAfterExistingOnes() {
         when(questions.maxPosition(10L)).thenReturn(3L);
 

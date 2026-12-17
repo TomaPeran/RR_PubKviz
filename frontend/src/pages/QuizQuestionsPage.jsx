@@ -4,6 +4,7 @@ import { Link, useLocation } from '../router.jsx'
 import { quizStatusLabel, formatQuizDate, isQuizEditable } from '../quiz.js'
 import QuestionForm, { LETTERS } from '../components/QuestionForm.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
+import AnswerMask, { maskAnswer } from '../components/AnswerMask.jsx'
 
 const formError = (err, fallback) =>
   err instanceof ApiError && err.fieldErrors.form ? err.fieldErrors.form : fallback
@@ -16,7 +17,8 @@ function matching(questions, query, categoryId) {
   const q = query.trim().toLocaleLowerCase('hr')
   return questions.filter((question) =>
     (!categoryId || String(question.categoryId) === categoryId) &&
-    (!q || [question.text, ...question.answers].some((t) => t.toLocaleLowerCase('hr').includes(q))))
+    (!q || [question.text, ...question.answers, question.textAnswer ?? '']
+      .some((t) => t.toLocaleLowerCase('hr').includes(q))))
 }
 
 // Stranica samo za Organizatora: forma za pitanje na vrhu, ispod pretraga, kazalo i popis pitanja.
@@ -209,16 +211,25 @@ function QuestionItem({ question, editable, beingEdited, onEdit, onDelete }) {
         id={`question-${question.id}`} value={question.position}>
       <strong>{question.text}</strong>{' '}
       <span className="badge badge--category">{question.categoryName}</span>
-      <ul className="question-card__answers">
-        {question.answers.map((a, i) => {
-          const correct = i === question.correctAnswer
-          return (
-            <li key={i} className={correct ? 'question-card__answer--correct' : undefined}>
-              {LETTERS[i]}) {a}{correct && <span className="question-card__mark"> ✓ točan</span>}
-            </li>
-          )
-        })}
-      </ul>
+      {question.type === 'text' && <span className="badge">Upis odgovora</span>}
+      {question.type === 'text' ? (
+        <p className="question-card__text-answer">
+          <span className="question-card__answer--correct">{question.textAnswer}</span>
+          <span className="question-card__mark"> ✓ točan</span>{' · '}
+          natjecatelji vide <AnswerMask mask={maskAnswer(question.textAnswer)} />
+        </p>
+      ) : (
+        <ul className="question-card__answers">
+          {question.answers.map((a, i) => {
+            const correct = i === question.correctAnswer
+            return (
+              <li key={i} className={correct ? 'question-card__answer--correct' : undefined}>
+                {LETTERS[i]}) {a}{correct && <span className="question-card__mark"> ✓ točan</span>}
+              </li>
+            )
+          })}
+        </ul>
+      )}
       {editable && (
         <div className="quiz-card__actions">
           <button type="button" className="btn btn--small btn--ghost" onClick={() => onEdit(question)}>

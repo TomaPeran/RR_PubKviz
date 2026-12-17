@@ -54,6 +54,28 @@ class QuestionRequestValidationTest {
     }
 
     @Test
+    void textQuestionNeedsOnlyCorrectAnswer() {
+        assertTrue(invalidFields(QuestionRequest.text("Grad na Dravi?", "Osijek", 1L)).isEmpty());
+        assertEquals(Set.of("textAnswer"), invalidFields(QuestionRequest.text("P?", " ", 1L)));
+        assertEquals(Set.of("textAnswer"), invalidFields(QuestionRequest.text("P?", null, 1L)));
+        assertEquals(Set.of("textAnswer"), invalidFields(QuestionRequest.text("P?", "?!", 1L)));
+        assertEquals(Set.of("textAnswer"), invalidFields(QuestionRequest.text("P?", "a".repeat(101), 1L)));
+    }
+
+    @Test
+    void unknownTypeIsRejected() {
+        assertEquals(Set.of("type"),
+                invalidFields(new QuestionRequest("P?", FOUR, 0, 1L, "essay", null)));
+    }
+
+    @Test
+    void explicitChoiceTypeKeepsChoiceRules() {
+        assertTrue(invalidFields(new QuestionRequest("P?", FOUR, 0, 1L, Question.CHOICE, null)).isEmpty());
+        assertEquals(Set.of("answers", "correctAnswer"),
+                invalidFields(new QuestionRequest("P?", null, null, 1L, Question.CHOICE, null)));
+    }
+
+    @Test
     void categoryIsRequired() {
         assertEquals(Set.of("categoryId"), invalidFields(new QuestionRequest("P?", FOUR, 0, null)));
     }

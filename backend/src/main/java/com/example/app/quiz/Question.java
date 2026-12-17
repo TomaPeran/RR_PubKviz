@@ -10,6 +10,11 @@ import java.util.List;
 @Table(name = "question")
 public class Question {
 
+    /** Četiri ponuđena odgovora, jedan točan. */
+    public static final String CHOICE = "choice";
+    /** Natjecatelj sam upisuje odgovor; točan je u {@code textAnswer}. */
+    public static final String TEXT = "text";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -32,6 +37,13 @@ public class Question {
     @Column(nullable = false)
     private Long position;
 
+    @Column(nullable = false)
+    private String type = CHOICE;
+
+    /** Točan odgovor pitanja s upisom; null za pitanje s ponuđenim odgovorima. */
+    @Column(name = "text_answer")
+    private String textAnswer;
+
     @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position ASC")
     private List<AnswerOption> options = new ArrayList<>();
@@ -49,18 +61,46 @@ public class Question {
         }
     }
 
+    /** Pitanje s upisom odgovora; natjecatelji vide samo masku točnog odgovora. */
+    public Question(Quiz quiz, Category category, String text, long position, String textAnswer) {
+        this.quiz = quiz;
+        this.category = category;
+        this.text = text;
+        this.position = position;
+        this.type = TEXT;
+        this.textAnswer = textAnswer;
+    }
+
     /**
      * Mijenja tekst odgovora redom; točan je onaj s indeksom {@code correctIndex}. Odgovori koji nedostaju
-     * se dodaju (pitanja upisana prije migracije V4 nemaju redaka u answer_option).
+     * se dodaju (pitanja upisana prije migracije V4 i pitanja koja su bila s upisom nemaju redaka u answer_option).
      */
     void edit(String text, Category category, List<String> answers, int correctIndex) {
         this.text = text;
         this.category = category;
+        this.type = CHOICE;
+        this.textAnswer = null;
         for (int i = 0; i < answers.size(); i++) {
             boolean correct = i == correctIndex;
             if (i < options.size()) options.get(i).edit(answers.get(i), correct);
             else options.add(new AnswerOption(this, answers.get(i), (short) (i + 1), correct));
         }
+    }
+
+    /** Pretvara pitanje u pitanje s upisom odgovora; ponuđeni odgovori se brišu. */
+    void editText(String text, Category category, String textAnswer) {
+        this.text = text;
+        this.category = category;
+        this.type = TEXT;
+        this.textAnswer = textAnswer;
+        options.clear();
+    }
+
+    public boolean isText() { return TEXT.equals(type); }
+
+    /** Je li upisani odgovor točan (vidi {@link TextAnswers#matches}); za pitanje s ponuđenim odgovorima uvijek false. */
+    public boolean isCorrectText(String given) {
+        return isText() && TextAnswers.matches(given, textAnswer);
     }
 
     /** Skida oznaku točnog odgovora sa svih odgovora (prvi korak promjene točnog odgovora). */
@@ -77,4 +117,6 @@ public class Question {
     public Long getPoints() { return points; }
     public Long getPosition() { return position; }
     public List<AnswerOption> getOptions() { return options; }
+    public String getType() { return type; }
+    public String getTextAnswer() { return textAnswer; }
 }
