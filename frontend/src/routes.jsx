@@ -12,6 +12,7 @@ import ScoresPage from './pages/ScoresPage.jsx'
 import RegisteredTeamsPage from './pages/RegisteredTeamsPage.jsx'
 import EditQuizPage from './pages/EditQuizPage.jsx'
 import AdminPage from './pages/AdminPage.jsx'
+import AdminQuizzesPage from './pages/AdminQuizzesPage.jsx'
 import TeamsPage from './pages/TeamsPage.jsx'
 import ResultsPage from './pages/ResultsPage.jsx'
 
@@ -43,6 +44,7 @@ export const ROUTES = [
   { path: '/teams', element: <TeamsPage />, roles: ['Participant'] },
   { path: '/results', element: <ResultsPage />, roles: ['Participant'] },
   { path: '/admin', element: <AdminPage />, roles: ['Administrator'] },
+  { path: '/admin/quizzes', element: <AdminQuizzesPage />, roles: ['Administrator'] },
 ]
 
 /** Stavke izbornika; svaka se prikazuje samo korisniku koji smije otvoriti tu stranicu. */
@@ -53,6 +55,7 @@ export const MENU = [
   { to: '/teams', label: 'Moji timovi' },
   { to: '/results', label: 'Povijest kvizova' },
   { to: '/admin', label: 'Administracija' },
+  { to: '/admin/quizzes', label: 'Svi kvizovi' },
 ]
 
 export function findRoute(pathname) {

@@ -56,6 +56,9 @@ export const changePassword = (data) =>
 export const getOrganizerPanel = () => request('/organizer/panel')
 export const getAdminPanel = () => request('/admin/panel')
 export const getAllUsers = () => request('/admin/users')
+/** Svi kvizovi u sustavu; prazan status znači bez filtra. */
+export const getAdminQuizzes = (status) =>
+  request(`/admin/quizzes${status ? `?status=${encodeURIComponent(status)}` : ''}`)
 export const deactivateUser = (id) => request(`/admin/users/${id}/deactivate`, { method: 'POST' })
 export const activateUser = (id) => request(`/admin/users/${id}/activate`, { method: 'POST' })
 

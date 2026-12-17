@@ -328,3 +328,20 @@ button:disabled { opacity: .6; cursor: default; }
   .role-requests__table td:nth-child(4)::before { content: "Status: "; color: #777; }
   .role-requests__table td:nth-child(5)::before { content: none; }
 }
+
+/* Administratorski pregled kvizova: filtar po statusu */
+.status-filter { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 0 0 1rem; }
+.status-filter legend { margin-bottom: 6px; padding: 0; }
+.status-filter__option {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; cursor: pointer;
+  border: 1px solid #e4ddd1; border-radius: 999px; background: #fff; font-size: 14px;
+}
+.status-filter__option:hover { border-color: #ee7f0a; }
+.status-filter__option:has(:checked) { background: #17100a; border-color: #17100a; color: #fff; }
+.status-filter__option:has(:focus-visible) { outline: 3px solid rgba(238, 127, 10, 0.45); outline-offset: 2px; }
+.status-filter__option input { margin: 0; accent-color: #ee7f0a; }
+@container (width < 560px) {
+  .admin-quizzes__table td:nth-child(2)::before { content: "Organizator: "; color: #777; }
+  .admin-quizzes__table td:nth-child(3)::before { content: "Datum: "; color: #777; }
+  .admin-quizzes__table td:nth-child(4)::before { content: "Status: "; color: #777; }
+}
