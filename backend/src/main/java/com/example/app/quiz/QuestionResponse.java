@@ -2,7 +2,10 @@ package com.example.app.quiz;
 
 import java.util.List;
 
-/** Pitanje kakvog vidi organizator: odgovori redom i indeks (0–3) točnog odgovora. */
+/**
+ * Pitanje kakvog vidi organizator. Pitanje s ponuđenim odgovorima ima odgovore redom i indeks (0–3) točnog;
+ * pitanje s upisom ima praznu listu odgovora, {@code correctAnswer} -1 i točan odgovor u {@code textAnswer}.
+ */
 public record QuestionResponse(
         Long id,
         Long position,
@@ -11,7 +14,9 @@ public record QuestionResponse(
         List<String> answers,
         int correctAnswer,
         Long categoryId,
-        String categoryName
+        String categoryName,
+        String type,
+        String textAnswer
 ) {
     static QuestionResponse from(Question q) {
         List<AnswerOption> options = q.getOptions();
@@ -21,6 +26,6 @@ public record QuestionResponse(
         }
         return new QuestionResponse(q.getId(), q.getPosition(), q.getText(), q.getPoints(),
                 options.stream().map(AnswerOption::getText).toList(), correct,
-                q.getCategory().getId(), q.getCategory().getName());
+                q.getCategory().getId(), q.getCategory().getName(), q.getType(), q.getTextAnswer());
     }
 }

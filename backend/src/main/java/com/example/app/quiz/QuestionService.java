@@ -51,20 +51,29 @@ public class QuestionService {
     @Transactional
     public QuestionResponse add(Long quizId, QuestionRequest request, CurrentUser organizer) {
         Quiz quiz = editableQuiz(quizId, organizer);
-        List<String> answers = trimmedAnswers(request);
         Category category = category(request);
         long position = questions.maxPosition(quizId) + 1;
-        Question question = new Question(quiz, category, request.text().trim(), position, answers, request.correctAnswer());
+        String text = request.text().trim();
+        Question question = request.isText()
+                ? new Question(quiz, category, text, position, request.textAnswer().strip())
+                : new Question(quiz, category, text, position, trimmedAnswers(request), request.correctAnswer());
         return QuestionResponse.from(questions.save(question));
     }
 
-    /** Mijenja tekst pitanja, odgovore i točan odgovor. Ista pravila kao {@link #add}, plus 404 za nepostojeće pitanje. */
+    /**
+     * Mijenja tekst pitanja, odgovore i točan odgovor; pitanje može promijeniti i tip.
+     * Ista pravila kao {@link #add}, plus 404 za nepostojeće pitanje.
+     */
     @Transactional
     public QuestionResponse update(Long quizId, Long questionId, QuestionRequest request, CurrentUser organizer) {
         editableQuiz(quizId, organizer);
-        List<String> answers = trimmedAnswers(request);
         Category category = category(request);
         Question question = questionOf(quizId, questionId);
+        if (request.isText()) {
+            question.editText(request.text().trim(), category, request.textAnswer().strip());
+            return QuestionResponse.from(question);
+        }
+        List<String> answers = trimmedAnswers(request);
         // Baza dopušta najviše jedan točan odgovor po pitanju i provjerava to nakon svakog retka,
         // pa se stara oznaka mora spremiti prije nove.
         question.clearCorrect();
