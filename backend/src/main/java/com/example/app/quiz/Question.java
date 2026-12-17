@@ -96,6 +96,17 @@ public class Question {
         options.clear();
     }
 
+    /** Novo pitanje s istim tekstom, kategorijom, tipom i odgovorima, na danom mjestu u drugom kvizu. */
+    Question copyTo(Quiz target, long position) {
+        if (isText()) return new Question(target, category, text, position, textAnswer);
+        int correct = 0;
+        for (int i = 0; i < options.size(); i++) {
+            if (options.get(i).isCorrect()) correct = i;
+        }
+        return new Question(target, category, text, position,
+                options.stream().map(AnswerOption::getText).toList(), correct);
+    }
+
     public boolean isText() { return TEXT.equals(type); }
 
     /** Je li upisani odgovor točan (vidi {@link TextAnswers#matches}); za pitanje s ponuđenim odgovorima uvijek false. */

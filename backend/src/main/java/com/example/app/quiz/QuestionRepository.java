@@ -14,6 +14,12 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     @EntityGraph(attributePaths = {"options", "category"})
     List<Question> findByQuizIdOrderByPositionAsc(Long quizId);
 
+    /** Pitanje s ponuđenim odgovorima i kategorijom (izvor za kopiranje u drugi kviz). */
+    @EntityGraph(attributePaths = {"options", "category"})
+    Optional<Question> findWithOptionsById(Long id);
+
+    boolean existsByQuizIdAndTextIgnoreCase(Long quizId, String text);
+
     /** Pitanje samo ako pripada zadanom kvizu. */
     Optional<Question> findByIdAndQuizId(Long id, Long quizId);
 

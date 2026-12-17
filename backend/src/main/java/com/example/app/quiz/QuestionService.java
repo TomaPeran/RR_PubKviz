@@ -23,6 +23,7 @@ public class QuestionService {
     static final String QUESTION_NOT_FOUND = "Pitanje ne postoji";
     static final String DUPLICATE_ANSWERS = "Ponuđeni odgovori moraju biti različiti";
     static final String UNKNOWN_CATEGORY = "Odabrana kategorija ne postoji";
+    static final String ALREADY_IN_QUIZ = "Kviz već ima pitanje s istim tekstom";
 
     private final QuizRepository quizzes;
     private final QuestionRepository questions;
@@ -58,6 +59,22 @@ public class QuestionService {
                 ? new Question(quiz, category, text, position, request.textAnswer().strip())
                 : new Question(quiz, category, text, position, trimmedAnswers(request), request.correctAnswer());
         return QuestionResponse.from(questions.save(question));
+    }
+
+    /**
+     * Kopira pitanje (tekst, kategoriju, tip i odgovore) na kraj organizatorova kviza. Ista pravila kao
+     * {@link #add}; 404 ako izvorno pitanje ne postoji, 409 ako kviz već ima pitanje s istim tekstom.
+     */
+    @Transactional
+    public QuestionResponse copy(Long quizId, Long sourceId, CurrentUser organizer) {
+        Quiz quiz = editableQuiz(quizId, organizer);
+        Question source = questions.findWithOptionsById(sourceId)
+                .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "form", QUESTION_NOT_FOUND));
+        if (questions.existsByQuizIdAndTextIgnoreCase(quizId, source.getText())) {
+            throw error(HttpStatus.CONFLICT, "form", ALREADY_IN_QUIZ);
+        }
+        long position = questions.maxPosition(quizId) + 1;
+        return QuestionResponse.from(questions.save(source.copyTo(quiz, position)));
     }
 
     /**

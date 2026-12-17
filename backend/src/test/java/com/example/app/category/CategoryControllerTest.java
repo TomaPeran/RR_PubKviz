@@ -14,6 +14,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -84,7 +85,19 @@ class CategoryControllerTest {
         mvc.perform(get("/api/categories")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/categories").session(sessionFor(3))).andExpect(status().isForbidden());
         mvc.perform(delete("/api/categories/7").session(sessionFor(3))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/categories/7/questions").session(sessionFor(3))).andExpect(status().isForbidden());
         verifyNoInteractions(categoryService);
+    }
+
+    @Test
+    void organizerSeesQuestionsOfCategory() throws Exception {
+        when(categoryService.questions(7L)).thenReturn(new CategoryQuestionsResponse(7L, "Znanost",
+                List.of(new CategoryQuestionsResponse.Item(40L, "Kemijski znak za zlato?", "text", "Au"))));
+
+        mvc.perform(get("/api/categories/7/questions").session(sessionFor(2)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.questions[0].text").value("Kemijski znak za zlato?"))
+                .andExpect(jsonPath("$.questions[0].correctAnswer").value("Au"));
     }
 
 }
