@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
-import { getCategories, createCategory, renameCategory, deleteCategory, ApiError } from '../api.js'
+import { getCategories, createCategory, renameCategory, deleteCategory, getMyQuizzes, ApiError } from '../api.js'
+import { isQuizEditable } from '../quiz.js'
 import { Link } from '../router.jsx'
 import Field from '../components/Field.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
+import CategoryQuestions from '../components/CategoryQuestions.jsx'
 
 const formError = (err, fallback) =>
   err instanceof ApiError && err.fieldErrors.form ? err.fieldErrors.form : fallback
@@ -23,11 +25,15 @@ export default function CategoriesPage() {
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState(null)
 
+  // Kvizovi u koje se pitanje iz kategorije može dodati ("Dodaj u svoj kviz").
+  const [copyTargets, setCopyTargets] = useState([])
+
   const reload = () =>
     getCategories().then((list) => { setCategories(list); setLoadError(null) })
 
   useEffect(() => {
     reload().catch(() => setLoadError('Kategorije trenutno nisu dostupne.'))
+    getMyQuizzes().then((list) => setCopyTargets(list.filter(isQuizEditable))).catch(() => setCopyTargets([]))
   }, [])
 
   function onCreated(category) {
@@ -100,6 +106,7 @@ export default function CategoriesPage() {
                   </span>
                 </>
               )}
+              <CategoryQuestions category={c} targets={copyTargets} onCopied={() => reload().catch(() => {})} />
             </li>
           ))}
         </ul>

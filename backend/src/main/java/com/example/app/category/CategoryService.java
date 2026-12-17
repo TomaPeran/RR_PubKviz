@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -36,6 +37,23 @@ public class CategoryService {
         return categories.findAllByName().stream()
                 .map(c -> CategoryResponse.from(c, counts.getOrDefault(c.getId(), 0L)))
                 .toList();
+    }
+
+    /**
+     * Sva pitanja kategorije, iz svih kvizova, s točnim odgovorom (zajednička banka pitanja organizatora).
+     * Dohvaća se pri svakom otvaranju popisa, pa uvijek odgovara trenutnom stanju; 404 ako kategorije nema.
+     */
+    @Transactional(readOnly = true)
+    public CategoryQuestionsResponse questions(Long id) {
+        Category category = categories.findById(id)
+                .orElseThrow(() -> new FieldErrorsException(HttpStatus.NOT_FOUND, Map.of("form", NOT_FOUND)));
+        // Pitanje kopirano u više kvizova prikazuje se jednom (isti tekst, tip i točan odgovor).
+        Map<String, CategoryQuestionsResponse.Item> unique = new LinkedHashMap<>();
+        for (var question : categories.findQuestions(id)) {
+            CategoryQuestionsResponse.Item item = CategoryQuestionsResponse.Item.from(question);
+            unique.putIfAbsent(item.sameQuestionKey(), item);
+        }
+        return new CategoryQuestionsResponse(category.getId(), category.getName(), List.copyOf(unique.values()));
     }
 
     /** Nova kategorija; naziv je jedinstven bez obzira na velika i mala slova. */

@@ -102,6 +102,17 @@ class QuestionControllerTest {
     }
 
     @Test
+    void organizerCopiesQuestionIntoOwnQuiz() throws Exception {
+        mvc.perform(post("/api/quizzes/10/questions/copy/50").session(sessionFor(2)))
+                .andExpect(status().isCreated());
+        mvc.perform(post("/api/quizzes/10/questions/copy/50").session(sessionFor(3)))
+                .andExpect(status().isForbidden());
+
+        verify(questionService).copy(10L, 50L, ORGANIZER);
+        verifyNoMoreInteractions(questionService);
+    }
+
+    @Test
     void participantCannotEditOrDeleteQuestions() throws Exception {
         mvc.perform(put("/api/quizzes/10/questions/7").session(sessionFor(3))
                         .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))

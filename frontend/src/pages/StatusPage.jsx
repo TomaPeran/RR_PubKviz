@@ -10,9 +10,9 @@ export default function StatusPage({ code }) {
       <p className="panel__note">
         {forbidden
           ? 'Ova stranica je dostupna samo korisnicima s drugom ulogom.'
-          : 'Provjeri adresu ili se vrati na početnu.'}
+          : 'Provjeri adresu ili se vrati na kvizove.'}
       </p>
-      <Link to="/">Natrag na početnu</Link>
+      <Link to="/">Natrag na kvizove</Link>
     </section>
   )
 }

@@ -111,6 +111,71 @@ class QuestionServiceTest {
         assertTrue(q.getOptions().get(3).isCorrect());
     }
 
+    // ---- kopiranje pitanja iz popisa kategorije ----
+
+    private Question source(Question q) {
+        when(questions.findWithOptionsById(50L)).thenReturn(Optional.of(q));
+        return q;
+    }
+
+    @Test
+    void choiceQuestionIsCopiedToEndOfOwnQuiz() {
+        Quiz other = new Quiz(mock(User.class), "Tuđi kviz", null, OffsetDateTime.now().plusDays(2), "Bar", 8);
+        source(new Question(other, CATEGORY, "Glavni grad Hrvatske?", 2, ANSWERS, 0));
+        when(questions.maxPosition(10L)).thenReturn(4L);
+
+        QuestionResponse response = service.copy(10L, 50L, ORGANIZER);
+
+        Question copy = saved();
+        assertSame(quiz, copy.getQuiz());
+        assertSame(CATEGORY, copy.getCategory());
+        assertEquals(5L, copy.getPosition());
+        assertEquals("Glavni grad Hrvatske?", copy.getText());
+        assertEquals(ANSWERS, copy.getOptions().stream().map(AnswerOption::getText).toList());
+        assertEquals(0, response.correctAnswer());
+    }
+
+    @Test
+    void textQuestionIsCopiedWithItsAnswer() {
+        source(new Question(quiz, CATEGORY, "Grad na Dravi?", 1, "Osijek"));
+
+        service.copy(10L, 50L, ORGANIZER);
+
+        Question copy = saved();
+        assertEquals(Question.TEXT, copy.getType());
+        assertEquals("Osijek", copy.getTextAnswer());
+    }
+
+    @Test
+    void sameQuestionCannotBeCopiedTwiceIntoQuiz() {
+        source(new Question(quiz, CATEGORY, "Grad na Dravi?", 1, "Osijek"));
+        when(questions.existsByQuizIdAndTextIgnoreCase(10L, "Grad na Dravi?")).thenReturn(true);
+
+        FieldErrorsException e = assertThrows(FieldErrorsException.class, () -> service.copy(10L, 50L, ORGANIZER));
+
+        assertFailure(e, HttpStatus.CONFLICT, "form", QuestionService.ALREADY_IN_QUIZ);
+        verify(questions, never()).save(any());
+    }
+
+    @Test
+    void copyNeedsOwnEditableQuiz() {
+        source(new Question(quiz, CATEGORY, "Grad na Dravi?", 1, "Osijek"));
+
+        FieldErrorsException e = assertThrows(FieldErrorsException.class, () -> service.copy(10L, 50L, OTHER));
+
+        assertFailure(e, HttpStatus.FORBIDDEN, "form", QuestionService.NOT_YOURS);
+        verify(questions, never()).save(any());
+    }
+
+    @Test
+    void missingSourceQuestionIsNotFound() {
+        when(questions.findWithOptionsById(99L)).thenReturn(Optional.empty());
+
+        FieldErrorsException e = assertThrows(FieldErrorsException.class, () -> service.copy(10L, 99L, ORGANIZER));
+
+        assertFailure(e, HttpStatus.NOT_FOUND, "form", QuestionService.QUESTION_NOT_FOUND);
+    }
+
     @Test
     void newQuestionGoesAfterExistingOnes() {
         when(questions.maxPosition(10L)).thenReturn(3L);

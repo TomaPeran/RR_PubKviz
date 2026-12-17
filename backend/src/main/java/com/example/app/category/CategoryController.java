@@ -25,6 +25,12 @@ public class CategoryController {
         return categoryService.list();
     }
 
+    /** Pitanja kategorije s točnim odgovorima (padajući popis na stranici kategorija). */
+    @GetMapping("/{id}/questions")
+    public CategoryQuestionsResponse questions(@PathVariable Long id) {
+        return categoryService.questions(id);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public CategoryResponse create(@Valid @RequestBody CategoryRequest request) {

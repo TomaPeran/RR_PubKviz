@@ -32,7 +32,7 @@ export default function QuizDetailsPage() {
       <section>
         <h1>Kviz</h1>
         <p className="panel__error">{error}</p>
-        <Link to="/quizzes" className="link">← Dostupni kvizovi</Link>
+        <Link to="/" className="link">← Dostupni kvizovi</Link>
       </section>
     )
   }
@@ -71,7 +71,7 @@ export default function QuizDetailsPage() {
         </p>
       )}
 
-      <Link to="/quizzes" className="link">← Dostupni kvizovi</Link>
+      <Link to="/" className="link">← Dostupni kvizovi</Link>
     </section>
   )
 }

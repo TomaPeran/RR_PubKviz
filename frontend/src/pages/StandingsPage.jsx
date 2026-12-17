@@ -36,7 +36,7 @@ export default function StandingsPage() {
       <section>
         <h1>Konačni poredak</h1>
         <p className="panel__error">{error}</p>
-        <Link to={participant ? '/results' : '/quizzes'} className="link">← Natrag</Link>
+        <Link to={participant ? '/results' : '/'} className="link">← Natrag</Link>
       </section>
     )
   }
@@ -53,7 +53,7 @@ export default function StandingsPage() {
 
       {participant
         ? <Link to="/results" className="link">← Povijest kvizova</Link>
-        : <Link to="/quizzes" className="link">← Kvizovi</Link>}
+        : <Link to="/" className="link">← Kvizovi</Link>}
     </section>
   )
 }

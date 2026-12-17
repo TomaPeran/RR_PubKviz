@@ -32,6 +32,13 @@ public class QuestionController {
         return questionService.add(quizId, request, AccessInterceptor.currentUser(http));
     }
 
+    /** Kopira postojeće pitanje (iz bilo kojeg kviza) na kraj ovog kviza, npr. iz popisa pitanja kategorije. */
+    @PostMapping("/copy/{sourceId}")
+    @ResponseStatus(HttpStatus.CREATED)
+    public QuestionResponse copy(@PathVariable Long quizId, @PathVariable Long sourceId, HttpServletRequest http) {
+        return questionService.copy(quizId, sourceId, AccessInterceptor.currentUser(http));
+    }
+
     @PutMapping("/{questionId}")
     public QuestionResponse update(@PathVariable Long quizId, @PathVariable Long questionId,
                                    @Valid @RequestBody QuestionRequest request, HttpServletRequest http) {

@@ -1,11 +1,16 @@
 package com.example.app.category;
 
 import com.example.app.auth.FieldErrorsException;
+import com.example.app.quiz.Question;
+import com.example.app.quiz.Quiz;
+import com.example.app.user.Role;
+import com.example.app.user.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -29,6 +34,51 @@ class CategoryServiceTest {
     private static void assertFailure(FieldErrorsException e, HttpStatus status, String field, String message) {
         assertEquals(status, e.getStatus());
         assertEquals(Map.of(field, message), e.getErrors());
+    }
+
+    @Test
+    void questionsShowTextAndCorrectAnswerOfBothTypes() {
+        User organizer = new User("Ana Org", "ana", "ana@example.com", "hash", new Role(Role.ORGANIZER));
+        Category science = new Category("Znanost");
+        Quiz quiz = new Quiz(organizer, "Pub kviz", null, OffsetDateTime.parse("2026-12-20T20:00:00+01:00"), "Pub", 8);
+        when(categories.findById(7L)).thenReturn(Optional.of(science));
+        when(categories.findQuestions(7L)).thenReturn(List.of(
+                new Question(quiz, science, "Kemijski znak za zlato?", 3, "Au"),
+                new Question(quiz, science, "Najlakši element?", 4, List.of("Helij", "Vodik", "Litij", "Ugljik"), 1)));
+
+        CategoryQuestionsResponse response = service.questions(7L);
+
+        assertEquals("Znanost", response.categoryName());
+        assertEquals(List.of("Kemijski znak za zlato?", "Najlakši element?"),
+                response.questions().stream().map(CategoryQuestionsResponse.Item::text).toList());
+        assertEquals(List.of("Au", "Vodik"),
+                response.questions().stream().map(CategoryQuestionsResponse.Item::correctAnswer).toList());
+        assertEquals(Question.TEXT, response.questions().get(0).type());
+    }
+
+    @Test
+    void copiesOfSameQuestionAreShownOnce() {
+        Category science = new Category("Znanost");
+        Quiz a = new Quiz(mock(User.class), "A", null, OffsetDateTime.now(), "Pub", 8);
+        Quiz b = new Quiz(mock(User.class), "B", null, OffsetDateTime.now(), "Pub", 8);
+        when(categories.findById(7L)).thenReturn(Optional.of(science));
+        when(categories.findQuestions(7L)).thenReturn(List.of(
+                new Question(a, science, "Kemijski znak za zlato?", 1, "Au"),
+                new Question(b, science, "kemijski znak za zlato? ", 3, "AU"),
+                new Question(b, science, "Kemijski znak za zlato?", 4, "Ag")));
+
+        List<CategoryQuestionsResponse.Item> items = service.questions(7L).questions();
+
+        assertEquals(List.of("Au", "Ag"), items.stream().map(CategoryQuestionsResponse.Item::correctAnswer).toList());
+    }
+
+    @Test
+    void questionsOfMissingCategoryAreNotFound() {
+        when(categories.findById(99L)).thenReturn(Optional.empty());
+
+        FieldErrorsException e = assertThrows(FieldErrorsException.class, () -> service.questions(99L));
+
+        assertFailure(e, HttpStatus.NOT_FOUND, "form", CategoryService.NOT_FOUND);
     }
 
     @Test
