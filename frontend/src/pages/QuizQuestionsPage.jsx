@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { getQuizQuestions, getCategories, deleteQuestion, ApiError } from '../api.js'
 import { Link, useLocation } from '../router.jsx'
-import { quizStatusLabel, formatQuizDate, isQuizEditable } from '../quiz.js'
+import {
+  quizStatusLabel, formatQuizDate, isQuizEditable, DIFFICULTIES, NO_DIFFICULTY, DIFFICULTY_ORDERS,
+  matchesDifficulty, sortByDifficulty,
+} from '../quiz.js'
 import QuestionForm, { LETTERS } from '../components/QuestionForm.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import AnswerMask, { maskAnswer } from '../components/AnswerMask.jsx'
@@ -11,16 +14,19 @@ const formError = (err, fallback) =>
   err instanceof ApiError && err.fieldErrors.form ? err.fieldErrors.form : fallback
 
 /**
- * Pitanja iz odabrane kategorije (prazno = sve) čiji tekst ili neki od odgovora sadrži upit
- * (bez obzira na velika i mala slova).
+ * Pitanja iz odabrane kategorije i težine (prazno = sve) čiji tekst ili neki od odgovora sadrži upit
+ * (bez obzira na velika i mala slova). Kategorija i težina filtriraju se neovisno jedna o drugoj.
  */
-function matching(questions, query, categoryId) {
+function matching(questions, query, categoryId, difficulty) {
   const q = query.trim().toLocaleLowerCase('hr')
   return questions.filter((question) =>
     (!categoryId || String(question.categoryId) === categoryId) &&
+    matchesDifficulty(question, difficulty) &&
     (!q || [question.text, ...question.answers, question.textAnswer ?? '']
       .some((t) => t.toLocaleLowerCase('hr').includes(q))))
 }
+
+const ORDERS = [{ value: '', label: 'Redni broj' }, ...DIFFICULTY_ORDERS]
 
 // Stranica samo za Organizatora: forma za pitanje na vrhu, ispod pretraga, kazalo i popis pitanja.
 export default function QuizQuestionsPage() {
@@ -159,12 +165,22 @@ export default function QuizQuestionsPage() {
   )
 }
 
-/** Pretraga, kazalo s brojevima pitanja (skok na pitanje) i popis pitanja. */
+/** Jedna najava za čitač zaslona po promjeni pretrage, filtra ili redoslijeda (ne po svakom pomaknutom pitanju). */
+function resultSummary(count, total, filtered, order) {
+  const parts = []
+  if (filtered) parts.push(`Pronađeno ${count} od ${total}`)
+  if (order) parts.push(`poredano: ${ORDERS.find((o) => o.value === order).label.toLowerCase()}`)
+  return parts.join(', ')
+}
+
+/** Pretraga i filtri, kazalo s brojevima pitanja (skok na pitanje) i popis pitanja. */
 function QuestionList({ questions, categories, editable, editingId, onEdit, onDelete }) {
   const [query, setQuery] = useState('')
   const [categoryId, setCategoryId] = useState('')
-  const shown = matching(questions, query, categoryId)
-  const filtered = query.trim() || categoryId
+  const [difficulty, setDifficulty] = useState('')
+  const [order, setOrder] = useState('')
+  const shown = sortByDifficulty(matching(questions, query, categoryId, difficulty), order)
+  const filtered = query.trim() || categoryId || difficulty
   // U filtru samo kategorije koje pitanja ovog kviza stvarno koriste.
   const used = categories.filter((c) => questions.some((q) => q.categoryId === c.id))
 
@@ -177,17 +193,40 @@ function QuestionList({ questions, categories, editable, editingId, onEdit, onDe
                  autoComplete="off" aria-describedby="question-search-count" />
         </div>
         <span className="field__hint" id="question-search-count" aria-live="polite">
-          {filtered ? `Pronađeno ${shown.length} od ${questions.length}` : ''}
+          {resultSummary(shown.length, questions.length, filtered, order)}
         </span>
-        <label className="field__label" htmlFor="question-category">Kategorija</label>
-        <div className="field__control">
-          <select id="question-category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-            <option value="">Sve kategorije</option>
-            {used.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+        <div className="questions__filters">
+          <div className="field">
+            <label className="field__label" htmlFor="question-category">Kategorija</label>
+            <div className="field__control">
+              <select id="question-category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+                <option value="">Sve kategorije</option>
+                {used.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className="field">
+            <label className="field__label" htmlFor="question-difficulty">Težina</label>
+            <div className="field__control">
+              <select id="question-difficulty" value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
+                <option value="">Sve težine</option>
+                {DIFFICULTIES.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
+                <option value={NO_DIFFICULTY}>Nije određena</option>
+              </select>
+            </div>
+          </div>
+          <div className="field">
+            <label className="field__label" htmlFor="question-order">Poredaj po</label>
+            <div className="field__control">
+              <select id="question-order" value={order} onChange={(e) => setOrder(e.target.value)}>
+                {ORDERS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            </div>
+          </div>
         </div>
       </search>
 
+      {shown.length === 0 && <p className="panel__note">Nijedno pitanje ne odgovara pretrazi i filtrima.</p>}
       {shown.length > 0 && (
         <nav className="question-index" aria-label="Kazalo pitanja">
           {shown.map((q) => (

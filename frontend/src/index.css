@@ -220,6 +220,25 @@ button:disabled { opacity: .6; cursor: default; }
 .question-card--editing { background: #fff6ea; }
 .questions__title { font-size: 18px; margin: 2rem 0 .75rem; }
 .questions__search { display: flex; flex-direction: column; gap: 6px; max-width: 520px; }
+/* Kategorija, težina i redoslijed u jednom redu; na uskom ekranu se slažu jedno ispod drugoga. */
+.questions__filters { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+.questions__filters > .field { flex: 1 1 10rem; min-width: 0; }
+.category-filters { max-width: 520px; margin: 16px 0 8px; }
+
+/* Dijelovi stranice kategorija: poveznice izgledaju kao kartice; u jednom redu, a na uskom ekranu se pomiču. */
+.view-nav { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid #e4ddd1; margin: 12px 0 16px; }
+.view-nav__link {
+  position: relative; flex: none; padding: 10px 14px; font-weight: 600; font-size: 14px;
+  color: #5c524b; text-decoration: none;
+}
+.view-nav__link:hover { color: #1c1410; }
+.view-nav__link:focus-visible { outline: 3px solid rgba(238, 127, 10, 0.45); outline-offset: -3px; border-radius: 4px; }
+/* Odabrani dio: boja i crta ispod (crta je obrub, pa ostaje vidljiva i u forced-colors načinu). */
+.view-nav__link[aria-current="page"] { color: #b35c00; }
+.view-nav__link[aria-current="page"]::after {
+  content: ""; position: absolute; inset: auto 0 -1px; border-bottom: 3px solid #ee7f0a;
+}
+.question-bank { display: flex; flex-direction: column; gap: 10px; }
 .question-index { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
 .question-index a {
   min-width: 2rem; padding: 4px 8px; border: 1px solid #e4ddd1; border-radius: 6px;

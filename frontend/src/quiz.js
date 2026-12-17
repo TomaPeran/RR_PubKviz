@@ -22,6 +22,33 @@ export const DIFFICULTIES = [
 
 export const difficultyLabel = (value) => DIFFICULTIES.find((d) => d.value === value)?.label
 
+/** Redni broj težine (0 = osnovna škola); pitanje bez težine dobiva -1. */
+const difficultyRank = (value) => DIFFICULTIES.findIndex((d) => d.value === value)
+
+/** Vrijednost filtra težine za pitanja kojima težina nije određena. */
+export const NO_DIFFICULTY = 'none'
+
+/** Odgovara li pitanje filtru težine ('' = sve težine). */
+export const matchesDifficulty = (question, difficulty) =>
+  !difficulty || (question.difficulty ?? NO_DIFFICULTY) === difficulty
+
+/** Redoslijed po težini; '' ostavlja zatečeni redoslijed (npr. redni broj ili abecedu). */
+export const DIFFICULTY_ORDERS = [
+  { value: 'easiest', label: 'Težina: od osnovne škole' },
+  { value: 'hardest', label: 'Težina: od fakulteta' },
+]
+
+/**
+ * Pitanja poredana po težini. Sortiranje je stabilno, pa unutar iste težine ostaje zatečeni redoslijed;
+ * pitanja bez težine su uvijek na kraju.
+ */
+export function sortByDifficulty(questions, order) {
+  if (!order) return questions
+  const direction = order === 'easiest' ? 1 : -1
+  const rank = (q) => difficultyRank(q.difficulty)
+  return [...questions].sort((a, b) => (rank(a) < 0) - (rank(b) < 0) || direction * (rank(a) - rank(b)))
+}
+
 /**
  * Smiju li se kviz i njegova pitanja još mijenjati. Isto pravilo kao Quiz.isChangeable na backendu:
  * samo otvoren kviz kojem zakazani početak još nije prošao.

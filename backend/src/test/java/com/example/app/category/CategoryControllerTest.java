@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -44,7 +45,7 @@ class CategoryControllerTest {
         when(loginService.findActive(2L)).thenReturn(Optional.of(ORGANIZER));
         when(loginService.findActive(3L)).thenReturn(Optional.of(PARTICIPANT));
         categoryService = mock(CategoryService.class);
-        when(categoryService.create(any())).thenReturn(new CategoryResponse(7L, "Znanost", 0));
+        when(categoryService.create(any())).thenReturn(new CategoryResponse(7L, "Znanost", 0, Map.of()));
 
         mvc = MockMvcBuilders.standaloneSetup(new CategoryController(categoryService))
                 .addInterceptors(new AccessInterceptor(loginService, new ObjectMapper()))
@@ -54,7 +55,7 @@ class CategoryControllerTest {
 
     @Test
     void organizerCanAddRenameAndDelete() throws Exception {
-        when(categoryService.rename(eq(7L), any())).thenReturn(new CategoryResponse(7L, "Prirodne znanosti", 0));
+        when(categoryService.rename(eq(7L), any())).thenReturn(new CategoryResponse(7L, "Prirodne znanosti", 0, Map.of()));
 
         mvc.perform(post("/api/categories").session(sessionFor(2))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Znanost\"}"))
@@ -86,7 +87,30 @@ class CategoryControllerTest {
         mvc.perform(get("/api/categories").session(sessionFor(3))).andExpect(status().isForbidden());
         mvc.perform(delete("/api/categories/7").session(sessionFor(3))).andExpect(status().isForbidden());
         mvc.perform(get("/api/categories/7/questions").session(sessionFor(3))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/categories/questions").session(sessionFor(3))).andExpect(status().isForbidden());
         verifyNoInteractions(categoryService);
+    }
+
+    @Test
+    void organizerSeesAllQuestionsGroupedByCategory() throws Exception {
+        when(categoryService.allQuestions()).thenReturn(List.of(new CategoryQuestionsResponse(7L, "Znanost",
+                List.of(new CategoryQuestionsResponse.Item(40L, "Kemijski znak za zlato?", "text", "Au", "university")))));
+
+        mvc.perform(get("/api/categories/questions").session(sessionFor(2)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].categoryName").value("Znanost"))
+                .andExpect(jsonPath("$[0].questions[0].difficulty").value("university"));
+    }
+
+    @Test
+    void listCarriesCountsPerDifficulty() throws Exception {
+        when(categoryService.list()).thenReturn(List.of(new CategoryResponse(7L, "Znanost", 3,
+                Map.of("elementary", 1L, "high_school", 0L, "university", 2L, "none", 0L))));
+
+        mvc.perform(get("/api/categories").session(sessionFor(2)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].questionCount").value(3))
+                .andExpect(jsonPath("$[0].difficultyCounts.university").value(2));
     }
 
     @Test

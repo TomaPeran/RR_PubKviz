@@ -25,6 +25,12 @@ public class CategoryController {
         return categoryService.list();
     }
 
+    /** Sva pitanja svih kategorija s točnim odgovorima (dijelovi "Po težini" i "Sva pitanja"). */
+    @GetMapping("/questions")
+    public List<CategoryQuestionsResponse> allQuestions() {
+        return categoryService.allQuestions();
+    }
+
     /** Pitanja kategorije s točnim odgovorima (padajući popis na stranici kategorija). */
     @GetMapping("/{id}/questions")
     public CategoryQuestionsResponse questions(@PathVariable Long id) {

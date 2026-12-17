@@ -146,6 +146,8 @@ export const deleteQuestion = (quizId, questionId) =>
 
 /** Kategorije pitanja (samo Organizator): [{ id, name, questionCount }]. */
 export const getCategories = () => request('/categories')
+/** Sva pitanja svih kategorija: [{ categoryId, categoryName, questions: [...] }]. */
+export const getAllCategoryQuestions = () => request('/categories/questions')
 /** Pitanja kategorije iz kvizova prijavljenog organizatora; otherCount = broj pitanja iz tuđih kvizova. */
 export const getCategoryQuestions = (id) => request(`/categories/${id}/questions`)
 export const createCategory = (name) =>
