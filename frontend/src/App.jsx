@@ -37,7 +37,7 @@ function Routes() {
     if (user && onAuthPage) {
       navigate(safeNext(new URLSearchParams(search).get('next')), { replace: true })
     } else if (mustLogIn) {
-      // S početne stranice na čisti /login; nakon prijave ionako se vraća na "/".
+      // S početne stranice (kvizova) na čisti /login; nakon prijave ionako se vraća na "/".
       const next = pathname === '/' ? '' : `?next=${encodeURIComponent(pathname + search)}`
       navigate(`/login${next}`, { replace: true })
     }

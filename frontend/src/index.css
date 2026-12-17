@@ -371,3 +371,38 @@ button:disabled { opacity: .6; cursor: default; }
 .quiz-play__answer-input { display: flex; gap: 8px; align-items: stretch; }
 .quiz-play__answer-input .field__control { flex: 1; }
 .quiz-play__text-answer [role="status"] p { margin: 0; }
+
+/* Padajući popis pitanja kategorije */
+.category-row { flex-wrap: wrap; }
+.category-questions { flex-basis: 100%; }
+.category-questions > summary {
+  list-style: none; display: inline-flex; align-items: center; gap: .5ch; cursor: pointer;
+  font-size: 13px; color: #8a4500; padding: 2px 0;
+}
+.category-questions > summary::-webkit-details-marker { display: none; }
+.category-questions > summary::before {
+  content: ""; inline-size: .45em; block-size: .45em; flex-shrink: 0;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  rotate: -45deg; /* zatvoreno: strelica prema kraju retka */
+}
+.category-questions[open] > summary::before { rotate: 45deg; }
+.category-questions > summary:hover { text-decoration: underline; }
+.category-questions > summary:focus-visible { outline: 3px solid rgba(238, 127, 10, 0.45); outline-offset: 2px; border-radius: 4px; }
+@media (prefers-reduced-motion: no-preference) {
+  .category-questions > summary::before { transition: rotate .2s; }
+}
+.category-questions__body {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  margin-top: 8px; padding: 10px 12px; border: 1px solid #eee5d8; border-radius: 10px; background: #faf8f4;
+}
+.category-questions__body p { margin: 0; }
+.category-questions__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; align-self: stretch; }
+/* Pitanje i odgovor lijevo, "Dodaj u svoj kviz" desno; na uskom ekranu akcija prelazi ispod. */
+.category-questions__item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding-bottom: 8px; border-bottom: 1px solid #eee5d8; }
+.category-questions__qa { display: flex; flex-direction: column; gap: 2px; flex: 1 1 16rem; min-width: 0; overflow-wrap: anywhere; }
+.category-questions__text { font-weight: 600; }
+.category-questions__answer { font-size: 13px; color: #5c524b; }
+.category-questions__copy { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.category-questions__copy .field__control select { min-width: 10rem; }
+.category-questions__status { flex-basis: 100%; }
+.category-questions__status:empty { display: none; }

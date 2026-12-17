@@ -1,4 +1,5 @@
-import HomePage from './pages/HomePage.jsx'
+import { useEffect } from 'react'
+import { navigate } from './router.jsx'
 import QuizzesPage from './pages/QuizzesPage.jsx'
 import QuizDetailsPage from './pages/QuizDetailsPage.jsx'
 import QuizPlayPage from './pages/QuizPlayPage.jsx'
@@ -26,10 +27,18 @@ import ResultsPage from './pages/ResultsPage.jsx'
  * Nova stranica = novi redak ovdje (+ stavka u MENU ako treba biti u izborniku).
  * Uloge su nazivi iz tablice role: 'Administrator', 'Organizer', 'Participant'.
  */
+/** Zamjenjuje trenutnu adresu drugom (bez novog zapisa u povijesti preglednika). */
+function Redirect({ to }) {
+  useEffect(() => navigate(to, { replace: true }), [to])
+  return null
+}
+
 export const ROUTES = [
-  { path: '/', element: <HomePage />, roles: [] },
+  // Početna stranica je popis kvizova.
+  { path: '/', element: <QuizzesPage />, roles: [] },
   { path: '/user', element: <UserPage />, roles: [] },
-  { path: '/quizzes', element: <QuizzesPage />, roles: [] },
+  // Stara adresa popisa kvizova, da spremljene poveznice i dalje rade.
+  { path: '/quizzes', element: <Redirect to="/" />, roles: [] },
   { path: '/quizzes/details', element: <QuizDetailsPage />, roles: [] },
   { path: '/quizzes/play', element: <QuizPlayPage />, roles: [] },
   { path: '/quizzes/standings', element: <StandingsPage />, roles: [] },
@@ -49,8 +58,7 @@ export const ROUTES = [
 
 /** Stavke izbornika; svaka se prikazuje samo korisniku koji smije otvoriti tu stranicu. */
 export const MENU = [
-  { to: '/', label: 'Početna' },
-  { to: '/quizzes', label: 'Kvizovi' },
+  { to: '/', label: 'Kvizovi' },
   { to: '/organizer', label: 'Moji kvizovi' },
   { to: '/teams', label: 'Moji timovi' },
   { to: '/results', label: 'Povijest kvizova' },

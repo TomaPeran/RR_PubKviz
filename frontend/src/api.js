@@ -137,6 +137,8 @@ export const checkTextAnswer = (quizId, questionId, answer) =>
 /** data = { text, answers: [4 teksta], correctAnswer: 0–3 } */
 export const addQuestion = (quizId, data) =>
   request(`/quizzes/${quizId}/questions`, { method: 'POST', body: JSON.stringify(data) })
+export const copyQuestion = (quizId, sourceId) =>
+  request(`/quizzes/${quizId}/questions/copy/${sourceId}`, { method: 'POST' })
 export const updateQuestion = (quizId, questionId, data) =>
   request(`/quizzes/${quizId}/questions/${questionId}`, { method: 'PUT', body: JSON.stringify(data) })
 export const deleteQuestion = (quizId, questionId) =>
@@ -144,6 +146,8 @@ export const deleteQuestion = (quizId, questionId) =>
 
 /** Kategorije pitanja (samo Organizator): [{ id, name, questionCount }]. */
 export const getCategories = () => request('/categories')
+/** Pitanja kategorije iz kvizova prijavljenog organizatora; otherCount = broj pitanja iz tuđih kvizova. */
+export const getCategoryQuestions = (id) => request(`/categories/${id}/questions`)
 export const createCategory = (name) =>
   request('/categories', { method: 'POST', body: JSON.stringify({ name }) })
 export const renameCategory = (id, name) =>
