@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { getCategories, createCategory, renameCategory, deleteCategory, getMyQuizzes, ApiError } from '../api.js'
-import { isQuizEditable } from '../quiz.js'
-import { Link } from '../router.jsx'
+import { isQuizEditable, DIFFICULTIES, NO_DIFFICULTY, DIFFICULTY_ORDERS, difficultyLabel } from '../quiz.js'
+import { Link, useLocation } from '../router.jsx'
 import Field from '../components/Field.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import CategoryQuestions from '../components/CategoryQuestions.jsx'
+import { DifficultyView, AllQuestionsView } from '../components/QuestionBank.jsx'
 
 const formError = (err, fallback) =>
   err instanceof ApiError && err.fieldErrors.form ? err.fieldErrors.form : fallback
@@ -14,8 +15,60 @@ const nameError = (err, fallback) =>
 
 const questionsLabel = (n) => (n % 10 === 1 && n % 100 !== 11 ? `${n} pitanje` : `${n} pitanja`)
 
-// Stranica samo za Organizatora: kategorije pitanja (T-16). Kategorije su zajedničke svim organizatorima.
+/** Broj pitanja kategorije; uz odabranu težinu samo pitanja te težine. */
+function countLabel(category, difficulty) {
+  if (!difficulty) return questionsLabel(category.questionCount)
+  const n = category.difficultyCounts?.[difficulty] ?? 0
+  return `${questionsLabel(n)} (${difficultyLabel(difficulty)?.toLowerCase() ?? 'bez težine'})`
+}
+
+const BASE = '/organizer/categories'
+const VIEWS = [
+  { value: 'categories', label: 'Po kategorijama', to: BASE },
+  { value: 'difficulty', label: 'Po težini', to: `${BASE}?view=difficulty` },
+  { value: 'all', label: 'Sva pitanja', to: `${BASE}?view=all` },
+]
+
+/**
+ * Stranica samo za Organizatora: pitanja svih organizatora u tri dijela (po kategorijama, po težini, sva).
+ * Svaki dio ima svoju adresu (?view=…), pa radi i gumb Natrag i poveznica na pojedini dio.
+ */
 export default function CategoriesPage() {
+  const { search } = useLocation()
+  const requested = new URLSearchParams(search).get('view')
+  const view = VIEWS.find((v) => v.value === requested)?.value ?? 'categories'
+  // Kvizovi u koje se pitanje može dodati ("Dodaj u svoj kviz").
+  const [copyTargets, setCopyTargets] = useState([])
+
+  useEffect(() => {
+    getMyQuizzes().then((list) => setCopyTargets(list.filter(isQuizEditable))).catch(() => setCopyTargets([]))
+  }, [])
+
+  return (
+    <section className="categories">
+      <div className="page__head">
+        <h1>Kategorije pitanja</h1>
+        <Link to="/organizer" className="link">← Moji kvizovi</Link>
+      </div>
+      <p className="panel__note">Pitanja i kategorije zajednički su svim organizatorima.</p>
+
+      <nav className="view-nav" aria-label="Prikaz pitanja">
+        {VIEWS.map((v) => (
+          <Link key={v.value} to={v.to} className="view-nav__link" aria-current={v.value === view ? 'page' : undefined}>
+            {v.label}
+          </Link>
+        ))}
+      </nav>
+
+      {view === 'categories' && <CategoryView targets={copyTargets} />}
+      {view === 'difficulty' && <DifficultyView targets={copyTargets} />}
+      {view === 'all' && <AllQuestionsView targets={copyTargets} />}
+    </section>
+  )
+}
+
+/** Dio "Po kategorijama": kategorije (dodavanje, preimenovanje, brisanje) i padajući popis pitanja svake. */
+function CategoryView({ targets }) {
   const [categories, setCategories] = useState(null)
   const [loadError, setLoadError] = useState(null)
   const [notice, setNotice] = useState(null)
@@ -25,15 +78,15 @@ export default function CategoriesPage() {
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState(null)
 
-  // Kvizovi u koje se pitanje iz kategorije može dodati ("Dodaj u svoj kviz").
-  const [copyTargets, setCopyTargets] = useState([])
+  // Filtar i redoslijed pitanja po težini, isti za padajući popis svake kategorije.
+  const [difficulty, setDifficulty] = useState('')
+  const [order, setOrder] = useState('')
 
   const reload = () =>
     getCategories().then((list) => { setCategories(list); setLoadError(null) })
 
   useEffect(() => {
     reload().catch(() => setLoadError('Kategorije trenutno nisu dostupne.'))
-    getMyQuizzes().then((list) => setCopyTargets(list.filter(isQuizEditable))).catch(() => setCopyTargets([]))
   }, [])
 
   function onCreated(category) {
@@ -69,12 +122,8 @@ export default function CategoriesPage() {
   }
 
   return (
-    <section className="categories">
-      <div className="page__head">
-        <h1>Kategorije pitanja</h1>
-        <Link to="/organizer" className="link">← Moji kvizovi</Link>
-      </div>
-      <p className="panel__note">Kategorije su zajedničke svim organizatorima. Svako pitanje mora imati kategoriju.</p>
+    <>
+      <p className="panel__note">Svako pitanje mora imati kategoriju.</p>
 
       <div role="status">{notice && <p className="auth__success">{notice}</p>}</div>
 
@@ -83,6 +132,8 @@ export default function CategoriesPage() {
       {loadError && <p className="panel__error">{loadError}</p>}
       {categories && categories.length === 0 && <p className="panel__note">Još nema nijedne kategorije.</p>}
       {categories && categories.length > 0 && (
+        <>
+        <DifficultyFilters difficulty={difficulty} order={order} onDifficulty={setDifficulty} onOrder={setOrder} />
         <ul className="category-list">
           {categories.map((c) => (
             <li key={c.id} className="category-row">
@@ -92,7 +143,7 @@ export default function CategoriesPage() {
                 <>
                   <span>
                     <strong>{c.name}</strong>{' '}
-                    <span className="category-row__count">{questionsLabel(c.questionCount)}</span>
+                    <span className="category-row__count">{countLabel(c, difficulty)}</span>
                   </span>
                   <span className="category-row__actions">
                     <button type="button" className="btn btn--small btn--ghost"
@@ -106,10 +157,12 @@ export default function CategoriesPage() {
                   </span>
                 </>
               )}
-              <CategoryQuestions category={c} targets={copyTargets} onCopied={() => reload().catch(() => {})} />
+              <CategoryQuestions category={c} targets={targets} onCopied={() => reload().catch(() => {})}
+                                 difficulty={difficulty} order={order} />
             </li>
           ))}
         </ul>
+        </>
       )}
 
       {deleteTarget && (
@@ -122,7 +175,34 @@ export default function CategoriesPage() {
           )}
         </ConfirmDialog>
       )}
-    </section>
+    </>
+  )
+}
+
+/** Filtar i redoslijed po težini za pitanja u padajućim popisima kategorija. */
+function DifficultyFilters({ difficulty, order, onDifficulty, onOrder }) {
+  return (
+    <div className="questions__filters category-filters">
+      <div className="field">
+        <label className="field__label" htmlFor="category-difficulty">Težina pitanja</label>
+        <div className="field__control">
+          <select id="category-difficulty" value={difficulty} onChange={(e) => onDifficulty(e.target.value)}>
+            <option value="">Sve težine</option>
+            {DIFFICULTIES.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
+            <option value={NO_DIFFICULTY}>Nije određena</option>
+          </select>
+        </div>
+      </div>
+      <div className="field">
+        <label className="field__label" htmlFor="category-order">Poredaj pitanja po</label>
+        <div className="field__control">
+          <select id="category-order" value={order} onChange={(e) => onOrder(e.target.value)}>
+            <option value="">Abecedi</option>
+            {DIFFICULTY_ORDERS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+        </div>
+      </div>
+    </div>
   )
 }
 
