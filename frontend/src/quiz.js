@@ -13,6 +13,15 @@ const START_GRACE_MS = 30 * 60 * 1000
 
 export const quizStatusLabel = (status) => STATUS_LABELS[status] ?? status
 
+/** Težine pitanja redom od najlakše; vrijednosti su iste kao Question.DIFFICULTIES na backendu. */
+export const DIFFICULTIES = [
+  { value: 'elementary', label: 'Osnovna škola' },
+  { value: 'high_school', label: 'Srednja škola' },
+  { value: 'university', label: 'Fakultet' },
+]
+
+export const difficultyLabel = (value) => DIFFICULTIES.find((d) => d.value === value)?.label
+
 /**
  * Smiju li se kviz i njegova pitanja još mijenjati. Isto pravilo kao Quiz.isChangeable na backendu:
  * samo otvoren kviz kojem zakazani početak još nije prošao.
