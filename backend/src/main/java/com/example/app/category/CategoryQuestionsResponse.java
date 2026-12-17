@@ -12,15 +12,15 @@ import java.util.Locale;
  */
 public record CategoryQuestionsResponse(Long categoryId, String categoryName, List<Item> questions) {
 
-    /** {@code correctAnswer} je tekst točnog odgovora, za oba tipa pitanja. */
-    public record Item(Long id, String text, String type, String correctAnswer) {
+    /** {@code correctAnswer} je tekst točnog odgovora, za oba tipa pitanja; {@code difficulty} može biti null. */
+    public record Item(Long id, String text, String type, String correctAnswer, String difficulty) {
 
         static Item from(Question q) {
             String correct = q.isText()
                     ? q.getTextAnswer()
                     : q.getOptions().stream().filter(AnswerOption::isCorrect).map(AnswerOption::getText)
                             .findFirst().orElse(null);
-            return new Item(q.getId(), q.getText(), q.getType(), correct);
+            return new Item(q.getId(), q.getText(), q.getType(), correct, q.getDifficulty());
         }
 
         /** Jednaka pitanja (npr. kopije u različitim kvizovima) imaju isti ključ. */

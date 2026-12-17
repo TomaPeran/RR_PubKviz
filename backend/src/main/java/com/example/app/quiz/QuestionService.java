@@ -58,6 +58,7 @@ public class QuestionService {
         Question question = request.isText()
                 ? new Question(quiz, category, text, position, request.textAnswer().strip())
                 : new Question(quiz, category, text, position, trimmedAnswers(request), request.correctAnswer());
+        question.changeDifficulty(request.difficulty());
         return QuestionResponse.from(questions.save(question));
     }
 
@@ -78,7 +79,7 @@ public class QuestionService {
     }
 
     /**
-     * Mijenja tekst pitanja, odgovore i točan odgovor; pitanje može promijeniti i tip.
+     * Mijenja tekst pitanja, odgovore, točan odgovor i težinu; pitanje može promijeniti i tip.
      * Ista pravila kao {@link #add}, plus 404 za nepostojeće pitanje.
      */
     @Transactional
@@ -86,6 +87,7 @@ public class QuestionService {
         editableQuiz(quizId, organizer);
         Category category = category(request);
         Question question = questionOf(quizId, questionId);
+        question.changeDifficulty(request.difficulty());
         if (request.isText()) {
             question.editText(request.text().trim(), category, request.textAnswer().strip());
             return QuestionResponse.from(question);

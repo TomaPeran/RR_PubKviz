@@ -12,7 +12,7 @@ import java.lang.annotation.Target;
 
 /**
  * Pravila {@link QuestionRequest} koja ovise o tipu pitanja. Svaka greška veže se uz svoje polje
- * ("type", "answers", "correctAnswer", "textAnswer"), kao da je riječ o običnoj anotaciji na tom polju.
+ * ("type", "answers", "correctAnswer", "textAnswer", "difficulty"), kao da je riječ o običnoj anotaciji na tom polju.
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
@@ -26,6 +26,7 @@ public @interface ValidQuestion {
     class Validator implements ConstraintValidator<ValidQuestion, QuestionRequest> {
 
         static final String UNKNOWN_TYPE = "Nepoznat tip pitanja";
+        static final String UNKNOWN_DIFFICULTY = "Odaberi osnovnu školu, srednju školu ili fakultet";
         static final String ANSWERS_REQUIRED = "Ponuđeni odgovori su obavezni";
         static final String FOUR_ANSWERS = "Pitanje mora imati točno četiri ponuđena odgovora";
         static final String MARK_CORRECT = "Označi točan odgovor";
@@ -39,7 +40,10 @@ public @interface ValidQuestion {
             if (r.type() != null && !r.isText() && !Question.CHOICE.equals(r.type())) {
                 return fail(ctx, "type", UNKNOWN_TYPE);
             }
-            return r.isText() ? validText(r, ctx) : validChoice(r, ctx);
+            boolean difficultyOk = r.difficulty() == null || Question.DIFFICULTIES.contains(r.difficulty())
+                    || fail(ctx, "difficulty", UNKNOWN_DIFFICULTY);
+            boolean typeOk = r.isText() ? validText(r, ctx) : validChoice(r, ctx);
+            return difficultyOk && typeOk;
         }
 
         private static boolean validChoice(QuestionRequest r, ConstraintValidatorContext ctx) {
