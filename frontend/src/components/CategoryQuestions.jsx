@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { getCategoryQuestions, copyQuestion, ApiError } from '../api.js'
 import DifficultyBadge from './DifficultyBadge.jsx'
+import { matchesDifficulty, sortByDifficulty } from '../quiz.js'
 
 /**
  * Padajući popis pitanja jedne kategorije (izvorni <details>): pitanje, točan odgovor i "Dodaj u svoj kviz".
  * Pitanja se dohvaćaju pri otvaranju i ponovno kad se kategorija promijeni (naziv ili broj pitanja) dok je
  * popis otvoren, pa uvijek odgovaraju stanju. `targets` su organizatorovi kvizovi u koje se još smije dodavati.
+ * `difficulty` i `order` (filtar i redoslijed po težini) bira stranica, zajednički za sve kategorije.
  */
-export default function CategoryQuestions({ category, targets, onCopied }) {
+export default function CategoryQuestions({ category, targets, onCopied, difficulty, order }) {
   const detailsRef = useRef(null)
   const [open, setOpen] = useState(false)
   const [data, setData] = useState(null)
@@ -37,21 +39,31 @@ export default function CategoryQuestions({ category, targets, onCopied }) {
       <div className="category-questions__body">
         {error && <p className="panel__error">{error}</p>}
         {!error && !data && <p className="panel__note">Učitavam pitanja…</p>}
-        {data && data.questions.length === 0 && <p className="panel__note">U ovoj kategoriji još nema pitanja.</p>}
-        {data && data.questions.length > 0 && (
-          <ul className="category-questions__list">
-            {data.questions.map((q) => (
-              <QuestionRow key={q.id} question={q} targets={targets} onCopied={onCopied} />
-            ))}
-          </ul>
-        )}
+        {data && <QuestionList questions={data.questions} difficulty={difficulty} order={order}
+                               targets={targets} onCopied={onCopied} />}
         <button type="button" className="btn btn--small btn--ghost" onClick={close}>Zatvori popis</button>
       </div>
     </details>
   )
 }
 
-function QuestionRow({ question, targets, onCopied }) {
+/** Pitanja kategorije filtrirana i poredana po odabranoj težini. */
+function QuestionList({ questions, difficulty, order, targets, onCopied }) {
+  if (questions.length === 0) return <p className="panel__note">U ovoj kategoriji još nema pitanja.</p>
+  const shown = sortByDifficulty(questions.filter((q) => matchesDifficulty(q, difficulty)), order)
+  if (shown.length === 0) return <p className="panel__note">U ovoj kategoriji nema pitanja odabrane težine.</p>
+  return (
+    <ul className="category-questions__list">
+      {shown.map((q) => <QuestionRow key={q.id} question={q} targets={targets} onCopied={onCopied} />)}
+    </ul>
+  )
+}
+
+/**
+ * Jedno pitanje: tekst, oznake, točan odgovor i "Dodaj u svoj kviz". Uz `question.categoryName`
+ * (popisi svih pitanja) prikazuje se i kategorija.
+ */
+export function QuestionRow({ question, targets, onCopied }) {
   const [picking, setPicking] = useState(false)
   const [message, setMessage] = useState(null)
 
@@ -64,7 +76,9 @@ function QuestionRow({ question, targets, onCopied }) {
     <li className="category-questions__item">
       <div className="category-questions__qa">
         <span className="category-questions__text">
-          {question.text}{' '}<DifficultyBadge value={question.difficulty} />
+          {question.text}{' '}
+          {question.categoryName && <span className="badge badge--category">{question.categoryName}</span>}{' '}
+          <DifficultyBadge value={question.difficulty} />
         </span>
         <span className="category-questions__answer">Točan odgovor: <strong>{question.correctAnswer}</strong></span>
       </div>

@@ -21,10 +21,6 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
     @Query("select count(c) > 0 from Category c where lower(c.name) = lower(:name) and c.id <> :id")
     boolean existsByNameIgnoreCaseAndIdNot(@Param("name") String name, @Param("id") Long id);
 
-    /** Broj pitanja po kategoriji: redovi [categoryId, broj]. */
-    @Query("select q.category.id, count(q) from Question q group by q.category.id")
-    List<Object[]> countQuestionsPerCategory();
-
     @Query("select count(q) from Question q where q.category.id = :id")
     long countQuestions(@Param("id") Long id);
 
@@ -35,4 +31,9 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
     @Query("select q from Question q left join fetch q.options where q.category.id = :id "
             + "order by lower(q.text), q.id")
     List<Question> findQuestions(@Param("id") Long id);
+
+    /** Sva pitanja svih kategorija, po nazivu kategorije pa po tekstu pitanja (bez "distinct", isto kao gore). */
+    @Query("select q from Question q join fetch q.category c left join fetch q.options "
+            + "order by lower(c.name), c.id, lower(q.text), q.id")
+    List<Question> findAllQuestions();
 }
