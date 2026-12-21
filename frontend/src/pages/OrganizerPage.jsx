@@ -21,6 +21,8 @@ export default function OrganizerPage() {
   const [cancelError, setCancelError] = useState(null)
   const [notice, setNotice] = useState(null)
   const [startTarget, setStartTarget] = useState(null)
+  // Upravo pokrenut kviz: nudi se prezentacijski način rada.
+  const [justStarted, setJustStarted] = useState(null)
   const [finishTarget, setFinishTarget] = useState(null)
 
   useEffect(() => {
@@ -29,6 +31,7 @@ export default function OrganizerPage() {
 
   function openCancel(quiz) {
     setNotice(null)
+    setJustStarted(null)
     setCancelError(null)
     setCancelTarget(quiz)
   }
@@ -56,12 +59,14 @@ export default function OrganizerPage() {
 
   function openStart(quiz) {
     setNotice(null)
+    setJustStarted(null)
     setStartTarget(quiz)
   }
 
   function onStarted(updated) {
     setQuizzes((list) => list.map((q) => (q.id === updated.id ? updated : q)))
-    setNotice(`Kviz „${updated.name}“ je pokrenut. Prijave novih timova su zatvorene.`)
+    setNotice(null)
+    setJustStarted(updated)
     setStartTarget(null)
   }
 
@@ -76,6 +81,14 @@ export default function OrganizerPage() {
       </div>
 
       <Notice notice={notice} justCreated={justCreated} justUpdated={justUpdated} />
+      {justStarted && (
+        <div className="auth__success started-notice" role="status">
+          <span>Kviz „{justStarted.name}“ je pokrenut. Prijave novih timova su zatvorene.</span>
+          <Link to={`/organizer/quizzes/present?quiz=${justStarted.id}`} className="btn btn--small">
+            Pokreni prezentaciju
+          </Link>
+        </div>
+      )}
       {error && <p className="panel__error">Kvizovi nisu dostupni ({error}).</p>}
 
       {quizzes && quizzes.length === 0 && (
@@ -142,6 +155,9 @@ function QuizCard({ quiz: q, onCancel, onStart, onFinish }) {
       <div className="quiz-card__actions">
         {isQuizStartable(q) && (
           <button type="button" className="btn btn--small" onClick={() => onStart(q)}>Pokreni kviz</button>
+        )}
+        {q.status === 'in_progress' && (
+          <Link to={`/organizer/quizzes/present?quiz=${q.id}`} className="btn btn--small">Prezentacija</Link>
         )}
         {q.status === 'in_progress' && (
           <button type="button" className="btn btn--small" onClick={() => onFinish(q)}>Završi kviz</button>
