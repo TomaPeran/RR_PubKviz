@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getStandings, getMyTeams, ApiError } from '../api.js'
 import { Link, useLocation } from '../router.jsx'
 import { useAuth } from '../auth.jsx'
+import Icon from '../components/Icon.jsx'
 
 const formatPoints = (n) => Number(n).toLocaleString('hr-HR', { maximumFractionDigits: 2 })
 
@@ -44,17 +45,46 @@ export default function StandingsPage() {
 
   return (
     <section className="standings">
-      <h1>Konačni poredak – {data.quizName}</h1>
+      <header className="page-hero">
+        <p className="eyebrow">{data.quizName}</p>
+        <h1>Konačni <em>poredak</em></h1>
+      </header>
       {justFinished && <p className="auth__success">Kviz je završen. Bodovi su zaključani.</p>}
 
       {data.places.length === 0
         ? <p className="panel__note">Na kviz nije bio prijavljen nijedan tim.</p>
-        : <StandingsList places={data.places} myTeams={myTeams} />}
+        : <>
+            <Podium places={data.places} />
+            <StandingsList places={data.places} myTeams={myTeams} />
+          </>}
 
       {participant
         ? <Link to="/results" className="link">← Povijest kvizova</Link>
         : <Link to="/" className="link">← Kvizovi</Link>}
     </section>
+  )
+}
+
+/** Podij za prva tri mjesta (pobjednik u sredini). Tim s istim brojem bodova dijeli mjesto. */
+function Podium({ places }) {
+  const top = places.slice(0, 3)
+  // Redoslijed na ekranu: 2. mjesto lijevo, 1. u sredini, 3. desno.
+  const order = [top[1], top[0], top[2]].filter(Boolean)
+  return (
+    <div className="podium" aria-hidden="true">
+      {order.map((p) => {
+        const step = p === top[0] ? 1 : p === top[1] ? 2 : 3
+        return (
+          <div key={p.teamName} className={`podium__step podium__step--${step}`}>
+            {step === 1 && <span className="podium__crown"><Icon name="crown" size={30} /></span>}
+            <span className="podium__avatar">{p.teamName.slice(0, 2).toUpperCase()}</span>
+            <strong className="podium__team">{p.teamName}</strong>
+            <b className="podium__points">{formatPoints(p.total)}</b>
+            <small>bodova · {p.rank}. mjesto</small>
+          </div>
+        )
+      })}
+    </div>
   )
 }
 

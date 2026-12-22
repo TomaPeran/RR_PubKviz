@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getRegisteredTeams, ApiError } from '../api.js'
 import { Link, useLocation } from '../router.jsx'
 import { formatQuizDate } from '../quiz.js'
+import Initials from '../components/Initials.jsx'
 
 const memberLabel = (n) => {
   const lastTwo = n % 100
@@ -44,17 +45,27 @@ export default function RegisteredTeamsPage() {
 
   return (
     <section className="registered-teams">
-      <h1>Prijavljeni timovi – {data.quizName}</h1>
-      <p className="registered-teams__count">
-        Prijavljeno <strong>{data.registered}</strong> / maksimalno <strong>{data.maxTeams}</strong>
-      </p>
+      <header className="page-hero">
+        <p className="eyebrow">{data.quizName}</p>
+        <h1>Prijavljeni <em>timovi</em></h1>
+      </header>
+      <div className="capacity">
+        <div className="capacity__numbers">
+          <b>{data.registered}</b><span>/ {data.maxTeams}</span>
+          <small>prijavljenih timova</small>
+        </div>
+        <span className={`bar${data.registered / Math.max(data.maxTeams, 1) >= 0.85 ? ' bar--hot' : ''}`}>
+          <span style={{ width: `${Math.max(3, Math.round((data.registered / Math.max(data.maxTeams, 1)) * 100))}%` }} />
+        </span>
+        <small className="capacity__free">Slobodnih mjesta: {Math.max(0, data.maxTeams - data.registered)}</small>
+      </div>
 
       {data.teams.length === 0
         ? <p className="panel__note">Na ovaj kviz još nije prijavljen nijedan tim.</p>
         : (
-          <div className="score-table__wrap" tabIndex={0} role="region" aria-labelledby="registered-caption">
-            <table className="score-table registered-teams__table">
-              <caption id="registered-caption">Timovi redom prijave</caption>
+          <div className="table-card" tabIndex={0} role="region" aria-labelledby="registered-caption">
+            <table className="data-table registered-teams__table">
+              <caption id="registered-caption" className="sr-only">Timovi redom prijave</caption>
               <thead>
                 <tr>
                   <th scope="col">#</th>
@@ -67,11 +78,11 @@ export default function RegisteredTeamsPage() {
               <tbody>
                 {data.teams.map((t, i) => (
                   <tr key={t.teamId}>
-                    <td>{i + 1}.</td>
-                    <th scope="row">{t.teamName}</th>
+                    <td className="cell-rank">{i + 1}</td>
+                    <th scope="row"><span className="cell-person"><Initials name={t.teamName} />{t.teamName}</span></th>
                     <td>{t.leaderName}</td>
-                    <td>{memberLabel(t.memberCount)}</td>
-                    <td>{formatQuizDate(t.registeredAt)}</td>
+                    <td><span className="badge badge--role">{memberLabel(t.memberCount)}</span></td>
+                    <td className="cell-muted">{formatQuizDate(t.registeredAt)}</td>
                   </tr>
                 ))}
               </tbody>
