@@ -38,6 +38,15 @@ cd frontend && npm install && npm run dev   # http://localhost:5173
 ```
 Vite dev server proxya `/api` na `localhost:8080`.
 
+### Kviz s mobitelima (QR kod)
+Timovi se pridružuju skeniranjem QR koda („Moji kvizovi“ → „QR kod“) i odgovaraju s mobitela.
+
+- `npm run dev`: mobiteli moraju biti na istoj Wi-Fi mreži kao laptop (QR vodi na adresu laptopa u mreži).
+- `npm run dev:tunnel`: uz frontend se pokreće i Cloudflare Tunnel. QR sam dobiva javnu HTTPS adresu,
+  pa se mobiteli mogu spojiti s bilo koje mreže, i s mobilnim podacima. Treba instalirati
+  [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/)
+  (`winget install --id Cloudflare.cloudflared`); račun nije potreban. Adresa je nova pri svakom pokretanju.
+
 ## Baza podataka
 Shema je opisana u [docs/ER_dijagram.md](docs/ER_dijagram.md). Tablice se ne kreiraju ručno: pri pokretanju backenda **Flyway** sam izvrši sve migracije iz `backend/src/main/resources/db/migration/` redom:
 
