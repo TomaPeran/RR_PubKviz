@@ -49,9 +49,10 @@ export default function ScoresPage() {
 
   return (
     <section className="scores">
-      <div className="page__head">
-        <h1>Bodovi – {sheet.quizName}</h1>
-      </div>
+      <header className="page-hero">
+        <p className="eyebrow">{sheet.quizName}</p>
+        <h1><em>Bodovi</em> timova</h1>
+      </header>
       <p className="panel__note">
         Upiši bodove (broj veći ili jednak 0, najviše dvije decimale). Bodovi se spremaju čim napustiš polje.
       </p>

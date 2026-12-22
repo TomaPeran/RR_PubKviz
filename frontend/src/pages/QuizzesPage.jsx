@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { getAvailableQuizzes } from '../api.js'
 import { Link } from '../router.jsx'
-import { formatQuizDate, freeSpotsLabel } from '../quiz.js'
+import { freeSpotsLabel, formatQuizDate } from '../quiz.js'
+import Icon from '../components/Icon.jsx'
+import DateTile, { formatTime } from '../components/DateTile.jsx'
 
 // Popis dostupnih kvizova (T-19): samo nadolazeći i neotkazani, najbliži prvi. Klik otvara detalje.
 export default function QuizzesPage() {
@@ -13,27 +15,48 @@ export default function QuizzesPage() {
   }, [])
 
   return (
-    <section>
-      <h1>Dostupni kvizovi</h1>
+    <section className="page-wide">
+      <header className="page-hero">
+        <h1>Dostupni <em>kvizovi</em></h1>
+        <p className="page-hero__lead">Odaberi kviz, prijavi svoj tim i vidimo se za šankom.</p>
+      </header>
       {error && <p className="panel__error">{error}</p>}
       {quizzes && quizzes.length === 0 && (
-        <p className="panel__note">Trenutno nema nadolazećih kvizova. Svrati uskoro!</p>
+        <div className="empty">
+          <span className="empty__icon"><Icon name="pint" size={30} /></span>
+          <h2>Još nema nadolazećih kvizova</h2>
+          <p>Čim organizator objavi novi kviz, pojavit će se ovdje. Svrati uskoro!</p>
+        </div>
       )}
       {quizzes && quizzes.length > 0 && (
-        <ul className="quiz-list">
-          {quizzes.map((q) => (
-            <li key={q.id}>
-              <Link to={`/quizzes/details?quiz=${q.id}`} className="quiz-card quiz-card--link">
-                <div className="quiz-card__top">
-                  <strong>{q.name}</strong>
-                  {q.full
-                    ? <span className="badge badge--full">Popunjeno</span>
-                    : <span className="badge badge--open">{freeSpotsLabel(q)}</span>}
-                </div>
-                <div className="quiz-card__meta">{formatQuizDate(q.startsAt)} · {q.location}</div>
-              </Link>
-            </li>
-          ))}
+        <ul className="quiz-grid">
+          {quizzes.map((q) => {
+            const taken = q.maxTeams - q.freeSpots
+            const fill = q.maxTeams > 0 ? Math.round((taken / q.maxTeams) * 100) : 0
+            return (
+              <li key={q.id}>
+                <Link to={`/quizzes/details?quiz=${q.id}`} className="qcard">
+                  <span className="qcard__cover">
+                    <DateTile iso={q.startsAt} />
+                    {q.full
+                      ? <span className="badge badge--full">Popunjeno</span>
+                      : <span className="badge badge--open">Otvoren za prijave</span>}
+                  </span>
+                  <span className="qcard__body">
+                    <strong className="qcard__title">{q.name}</strong>
+                    <span className="qcard__meta">
+                      <span><Icon name="clock" size={15} /><span className="sr-only">{formatQuizDate(q.startsAt)}</span><span aria-hidden="true">{formatTime(q.startsAt)}</span></span>
+                      <span><Icon name="mapPin" size={15} />{q.location}</span>
+                    </span>
+                    <span className="qcard__cap">
+                      <span className="qcard__cap-row"><span>{freeSpotsLabel(q)}</span><b>{taken} / {q.maxTeams}</b></span>
+                      <span className={`bar${fill >= 85 ? ' bar--hot' : ''}`}><span style={{ width: `${Math.max(fill, 3)}%` }} /></span>
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            )
+          })}
         </ul>
       )}
     </section>

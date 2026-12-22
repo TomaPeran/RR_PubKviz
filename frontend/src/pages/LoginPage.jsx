@@ -82,7 +82,7 @@ export default function LoginPage({ search }) {
           label="E-mail"
           type="email"
           autoComplete="email"
-          placeholder="you@example.com"
+          placeholder="ime@primjer.hr"
           value={values.email}
           onChange={onChange}
           error={errors.email}

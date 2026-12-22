@@ -17,6 +17,11 @@ export default function App() {
   )
 }
 
+/** Inicijali za okrugli znak korisnika u navigaciji, npr. "Organizer Test" → "OT". */
+function initials(name = '') {
+  return name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?'
+}
+
 function Routes() {
   const { pathname, search } = useLocation()
   const { user, loading, logout } = useAuth()
@@ -78,8 +83,11 @@ function Routes() {
             {user ? (
               <>
                 <Link to="/user" className="topbar__profile" aria-current={pathname === '/user' ? 'page' : undefined}>
-                  <strong>{user.name}</strong>
-                  <span className="topbar__role">{roleLabel(user.role)}</span>
+                  <span className="topbar__who">
+                    <strong>{user.name}</strong>
+                    <span className="topbar__role">{roleLabel(user.role)}</span>
+                  </span>
+                  <span className="topbar__avatar" aria-hidden="true">{initials(user.name)}</span>
                 </Link>
                 <button type="button" className="topbar__logout" onClick={log_out}>Odjava</button>
               </>

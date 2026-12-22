@@ -114,11 +114,15 @@ export default function QuizQuestionsPage() {
 
   return (
     <section>
-      <div className="page__head">
-        <h1>Pitanja: {quiz.name}</h1>
-        <span className={`badge badge--${quiz.status}`}>{quizStatusLabel(quiz.status)}</span>
-      </div>
-      <p className="quiz-card__meta">{formatQuizDate(quiz.startsAt)} · {quiz.location}</p>
+      <header className="page-hero">
+        <p className="eyebrow">{quiz.name}</p>
+        <h1><em>Pitanja</em> kviza</h1>
+        <p className="questions__meta">
+          <span className={`badge badge--${quiz.status}`}>{quizStatusLabel(quiz.status)}</span>
+          <span>{formatQuizDate(quiz.startsAt)}</span>
+          <span>{quiz.location}</span>
+        </p>
+      </header>
 
       <div role="status">{notice && <p className="auth__success">{notice}</p>}</div>
 
@@ -131,10 +135,10 @@ export default function QuizQuestionsPage() {
           </p>
         </>
       ) : (
-        <p className="panel__note">Pitanja se mogu mijenjati samo dok je kviz otvoren za prijave.</p>
+        <p className="questions__locked">Pitanja se mogu mijenjati samo dok je kviz otvoren za prijave.</p>
       )}
 
-      <h2 className="questions__title">Pitanja u kvizu ({questions.length})</h2>
+      <h2 className="questions__title">Pitanja u kvizu <span className="questions__count">{questions.length}</span></h2>
 
       {questions.length === 0 ? (
         <p className="panel__note">Kviz još nema pitanja.</p>
@@ -235,7 +239,7 @@ function QuestionList({ questions, categories, editable, editingId, onEdit, onDe
         </nav>
       )}
 
-      <ol className="question-list">
+      <ol className="question-list" aria-label="Pitanja">
         {shown.map((q) => (
           <QuestionItem key={q.id} question={q} editable={editable} beingEdited={editingId === q.id}
                         onEdit={onEdit} onDelete={onDelete} />
@@ -249,30 +253,38 @@ function QuestionItem({ question, editable, beingEdited, onEdit, onDelete }) {
   return (
     <li className={`question-card${beingEdited ? ' question-card--editing' : ''}`}
         id={`question-${question.id}`} value={question.position}>
-      <strong>{question.text}</strong>{' '}
-      <span className="badge badge--category">{question.categoryName}</span>{' '}
-      <DifficultyBadge value={question.difficulty} />{' '}
-      {question.type === 'text' && <span className="badge">Upis odgovora</span>}
-      {question.type === 'text' ? (
-        <p className="question-card__text-answer">
-          <span className="question-card__answer--correct">{question.textAnswer}</span>
-          <span className="question-card__mark"> ✓ točan</span>{' · '}
-          natjecatelji vide <AnswerMask mask={maskAnswer(question.textAnswer)} />
-        </p>
-      ) : (
-        <ul className="question-card__answers">
-          {question.answers.map((a, i) => {
-            const correct = i === question.correctAnswer
-            return (
-              <li key={i} className={correct ? 'question-card__answer--correct' : undefined}>
-                {LETTERS[i]}) {a}{correct && <span className="question-card__mark"> ✓ točan</span>}
-              </li>
-            )
-          })}
-        </ul>
-      )}
+      <span className="question-card__num" aria-hidden="true">{question.position}</span>
+      <div className="question-card__body">
+        <div className="question-card__tags">
+          <span className="badge badge--category">{question.categoryName}</span>
+          <DifficultyBadge value={question.difficulty} />
+          {question.type === 'text' && <span className="badge">Upis odgovora</span>}
+        </div>
+        <strong className="question-card__text">{question.text}</strong>
+        {question.type === 'text' ? (
+          <p className="question-card__text-answer">
+            <span className="question-card__chip question-card__chip--correct">
+              {question.textAnswer}<span className="question-card__mark"> ✓ točan</span>
+            </span>
+            <span className="question-card__masked">natjecatelji vide <AnswerMask mask={maskAnswer(question.textAnswer)} /></span>
+          </p>
+        ) : (
+          <ul className="question-card__answers">
+            {question.answers.map((a, i) => {
+              const correct = i === question.correctAnswer
+              return (
+                <li key={i} className={`question-card__chip${correct ? ' question-card__chip--correct' : ''}`}>
+                  <span className="question-card__letter">{LETTERS[i]}</span>
+                  <span>{a}</span>
+                  {correct && <span className="question-card__mark"> ✓ točan</span>}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </div>
       {editable && (
-        <div className="quiz-card__actions">
+        <div className="question-card__actions">
           <button type="button" className="btn btn--small btn--ghost" onClick={() => onEdit(question)}>
             Uredi
           </button>

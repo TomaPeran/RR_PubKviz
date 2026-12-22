@@ -96,37 +96,59 @@ export default function QuizForm({ initial, submitLabel, onSubmit, registeredTea
     <form className="quiz-form" onSubmit={submit} noValidate>
       {formError && <p className="auth__error" role="alert">{formError}</p>}
 
-      <Field name="name" label="Naziv" placeholder="Božićni pub kviz" maxLength={200}
-             value={values.name} onChange={onChange} error={errors.name} />
+      <FormSection num={1} title="Osnovno" text="Naziv i opis vide timovi na popisu kvizova.">
+        <Field name="name" label="Naziv" placeholder="Božićni pub kviz" maxLength={200}
+               value={values.name} onChange={onChange} error={errors.name} />
 
-      <div className="field">
-        <label className="field__label" htmlFor="description">Opis <span className="field__optional">(nije obavezno)</span></label>
-        <div className="field__control">
-          <textarea id="description" name="description" rows={3} maxLength={2000}
-                    placeholder="Teme, pravila, nagrade…" value={values.description} onChange={onChange} />
+        <div className="field">
+          <label className="field__label" htmlFor="description">Opis <span className="field__optional">(nije obavezno)</span></label>
+          <div className="field__control">
+            <textarea id="description" name="description" rows={3} maxLength={2000}
+                      placeholder="Teme, pravila, nagrade…" value={values.description} onChange={onChange} />
+          </div>
         </div>
-      </div>
+      </FormSection>
 
-      <div className="field-grid">
-        <Field name="date" label="Datum" type="date" min={today()}
-               value={values.date} onChange={onChange} error={errors.date} />
-        <Field name="time" label="Vrijeme" type="time"
-               value={values.time} onChange={onChange} error={errors.time} />
-      </div>
+      <FormSection num={2} title="Kada i gdje" text="Kviz se može pokrenuti najkasnije 30 minuta nakon zakazanog početka.">
+        <div className="field-grid">
+          <Field name="date" label="Datum" type="date" min={today()}
+                 value={values.date} onChange={onChange} error={errors.date} />
+          <Field name="time" label="Vrijeme" type="time"
+                 value={values.time} onChange={onChange} error={errors.time} />
+        </div>
 
-      <Field name="location" label="Lokacija" placeholder="Pub Cedar & Anchor, Ilica 12" maxLength={255}
-             value={values.location} onChange={onChange} error={errors.location} />
+        <Field name="location" label="Lokacija" placeholder="Pub Cedar & Anchor, Ilica 12" maxLength={255}
+               value={values.location} onChange={onChange} error={errors.location} />
+      </FormSection>
 
-      <Field name="maxTeams" label="Maksimalan broj timova" type="number" min={Math.max(1, registeredTeams)} max={500}
-             step={1} placeholder="npr. 12" value={values.maxTeams} onChange={onChange} error={errors.maxTeams}
-             hint={registeredTeams > 0 ? `Trenutno prijavljeno timova: ${registeredTeams}` : undefined} />
+      <FormSection num={3} title="Timovi" text="Koliko se timova najviše može prijaviti na kviz.">
+        <Field name="maxTeams" label="Maksimalan broj timova" type="number" min={Math.max(1, registeredTeams)} max={500}
+               step={1} placeholder="npr. 12" value={values.maxTeams} onChange={onChange} error={errors.maxTeams}
+               hint={registeredTeams > 0 ? `Trenutno prijavljeno timova: ${registeredTeams}` : 'Između 1 i 500.'} />
+      </FormSection>
 
       <div className="quiz-form__actions">
-        <button type="submit" className="btn" disabled={submitting}>
+        <Link to="/organizer" className="btn btn--ghost">Odustani</Link>
+        <button type="submit" className="btn btn--dark" disabled={submitting}>
           {submitting ? 'Spremam…' : submitLabel}
         </button>
-        <Link to="/organizer" className="link">Odustani</Link>
       </div>
     </form>
+  )
+}
+
+/** Dio forme s rednim brojem, naslovom i kratkim objašnjenjem lijevo te poljima desno. */
+function FormSection({ num, title, text, children }) {
+  return (
+    <section className="form-section" aria-labelledby={`form-section-${num}`}>
+      <div className="form-section__head">
+        <span className="form-section__num" aria-hidden="true">{num}</span>
+        <div>
+          <h2 id={`form-section-${num}`}>{title}</h2>
+          <p>{text}</p>
+        </div>
+      </div>
+      <div className="form-section__fields">{children}</div>
+    </section>
   )
 }

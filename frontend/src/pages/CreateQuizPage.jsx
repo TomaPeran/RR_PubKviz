@@ -10,7 +10,10 @@ export default function CreateQuizPage() {
 
   return (
     <section>
-      <h1>Novi kviz</h1>
+      <header className="page-hero">
+        <h1>Novi <em>kviz</em></h1>
+        <p className="page-hero__lead">Nakon spremanja dodaj pitanja: 3 lagana, 3 srednja i 3 teška.</p>
+      </header>
       <QuizForm initial={EMPTY_QUIZ} submitLabel="Kreiraj kviz" onSubmit={onSubmit} />
     </section>
   )

@@ -125,6 +125,9 @@ function Question({ quizId, total, q, onState }) {
 
   return (
     <div className="mobile__question">
+      <div className="mobile__progress" aria-hidden="true">
+        <span style={{ width: `${Math.round((q.position / Math.max(total, 1)) * 100)}%` }} />
+      </div>
       <p className="mobile__kicker">Pitanje {q.position}/{total} · {q.categoryName}</p>
       <h1 className="mobile__qtext">{q.text}</h1>
 
@@ -171,8 +174,8 @@ function Status({ q, answered, justSent }) {
   if (q.revealed) {
     if (!answered) return <p className="mobile__result">Niste poslali odgovor na ovo pitanje.</p>
     return q.myCorrect
-      ? <p className="mobile__result mobile__result--ok">✓ Točno!</p>
-      : <p className="mobile__result mobile__result--bad">✗ Netočno</p>
+      ? <p className="mobile__result mobile__result--ok"><span className="mobile__result-icon" aria-hidden="true">✓</span>Točno!</p>
+      : <p className="mobile__result mobile__result--bad"><span className="mobile__result-icon" aria-hidden="true">✗</span>Netočno</p>
   }
   if (justSent) return <p className="mobile__sent">✓ Odgovor poslan</p>
   if (answered) return <p className="mobile__hint">Odgovor je poslan. Možeš ga promijeniti dok organizator ne otkrije točan odgovor.</p>

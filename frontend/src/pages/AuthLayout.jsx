@@ -3,9 +3,9 @@ import Icon from '../components/Icon.jsx'
 import './auth.css'
 
 const FEATURES = [
-  { icon: 'users', text: 'Form a team or join one in seconds' },
-  { icon: 'zap', text: 'Live questions, instant answers' },
-  { icon: 'trophy', text: 'Track every win on the leaderboard' },
+  { icon: 'users', text: 'Okupi tim ili mu se pridruži u par sekundi' },
+  { icon: 'zap', text: 'Pitanja uživo, odgovori s mobitela' },
+  { icon: 'trophy', text: 'Prati svaku pobjedu na ljestvici' },
 ]
 
 /** Podijeljeni ekran (lijevo promo panel, desno forma) za registraciju i prijavu. */
@@ -16,11 +16,11 @@ export default function AuthLayout({ children }) {
         <Brand />
 
         <div className="hero__body">
-          <span className="hero__chip">Every Thursday · 8 PM</span>
+          <span className="hero__chip">Pub kviz · svaki tjedan</span>
           <h1 className="hero__title">
-            Grab a pint.
+            Naruči piće.
             <br />
-            <em>Settle the argument.</em>
+            <em>Neka pobijedi znanje.</em>
           </h1>
           <ul className="hero__features">
             {FEATURES.map((f) => (
@@ -34,13 +34,6 @@ export default function AuthLayout({ children }) {
           </ul>
         </div>
 
-        <figure className="hero__quote">
-          <blockquote>
-            “We went from also-rans to champions in six weeks. The history tab
-            keeps us honest.”
-          </blockquote>
-          <figcaption>The Know-It-Alls · Cedar &amp; Anchor</figcaption>
-        </figure>
       </aside>
 
       <main className="auth__panel">{children}</main>

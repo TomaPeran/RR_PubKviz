@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getAdminQuizzes } from '../api.js'
 import { formatQuizDate, quizStatusLabel } from '../quiz.js'
+import Initials from '../components/Initials.jsx'
 
 // Filtri iz zadatka; "Zatvoren" (kviz nije pokrenut u roku) vidi se pod "Svi".
 const FILTERS = ['', 'open', 'in_progress', 'finished', 'cancelled']
@@ -24,7 +25,10 @@ export default function AdminQuizzesPage() {
 
   return (
     <section className="users">
-      <h1 id="admin-quizzes-title">Svi kvizovi</h1>
+      <header className="page-hero">
+        <h1 id="admin-quizzes-title">Svi <em>kvizovi</em></h1>
+        <p className="page-hero__lead">Pregled kvizova svih organizatora, s filtrom po statusu.</p>
+      </header>
       <fieldset className="status-filter">
         <legend className="field__label">Status</legend>
         {FILTERS.map((s) => (
@@ -59,8 +63,13 @@ function QuizTable({ quizzes, filtered }) {
             {quizzes.map((q) => (
               <tr key={q.id}>
                 <th scope="row">{q.name}</th>
-                <td>{q.organizerName} <span className="panel__note">({q.organizerEmail})</span></td>
-                <td><time dateTime={q.startsAt}>{formatQuizDate(q.startsAt)}</time></td>
+                <td>
+                  <span className="cell-person">
+                    <Initials name={q.organizerName} />
+                    <span className="cell-stack">{q.organizerName}<small>{q.organizerEmail}</small></span>
+                  </span>
+                </td>
+                <td className="cell-muted"><time dateTime={q.startsAt}>{formatQuizDate(q.startsAt)}</time></td>
                 <td><span className={`badge badge--${q.status}`}>{quizStatusLabel(q.status)}</span></td>
               </tr>
             ))}

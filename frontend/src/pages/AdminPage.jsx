@@ -3,6 +3,10 @@ import { getAdminPanel, getAllUsers } from '../api.js'
 import { roleLabel, useAuth } from '../auth.jsx'
 import AccountStatusCell from '../components/AccountStatusCell.jsx'
 import RoleRequestsAdmin from '../components/RoleRequestsAdmin.jsx'
+import Icon from '../components/Icon.jsx'
+import Initials from '../components/Initials.jsx'
+
+const ROLE_ICONS = { Administrator: 'shield', Organizer: 'trophy', Participant: 'users' }
 
 // Stranica samo za Administratora (pristup provjeravaju routes.jsx i backend).
 export default function AdminPage() {
@@ -17,19 +21,21 @@ export default function AdminPage() {
 
   return (
     <section>
-      <h1>Administracija</h1>
+      <header className="page-hero">
+        <h1>Administracija</h1>
+        <p className="page-hero__lead">Korisnici, uloge i zahtjevi za ulogu organizatora.</p>
+      </header>
       {error && <p className="panel__error">Podaci nisu dostupni ({error}).</p>}
       {panel && (
-        <table className="panel__table">
-          <thead>
-            <tr><th>Uloga</th><th>Broj korisnika</th></tr>
-          </thead>
-          <tbody>
-            {Object.entries(panel.usersByRole).map(([role, count]) => (
-              <tr key={role}><td>{roleLabel(role)}</td><td>{count}</td></tr>
-            ))}
-          </tbody>
-        </table>
+        <dl className="role-stats">
+          {Object.entries(panel.usersByRole).map(([role, count]) => (
+            <div key={role} className="role-stats__item">
+              <span className="stat__icon"><Icon name={ROLE_ICONS[role] ?? 'users'} size={20} /></span>
+              <dt>{roleLabel(role)}</dt>
+              <dd>{count}</dd>
+            </div>
+          ))}
+        </dl>
       )}
       <RoleRequestsAdmin onDecided={() => setVersion((v) => v + 1)} />
       <UserDirectory key={version} />
@@ -71,7 +77,7 @@ function UserDirectory() {
         <label className="field__label" htmlFor="user-search">Pretraži po imenu ili e-mailu</label>
         <div className="field__control">
           <input id="user-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
-                 autoComplete="off" aria-describedby="user-search-count" />
+                 placeholder="npr. Ana ili ana@primjer.hr" autoComplete="off" aria-describedby="user-search-count" />
         </div>
         <span className="field__hint" id="user-search-count" aria-live="polite">
           {query.trim() ? `Pronađeno ${shown.length} od ${users.length}` : `Ukupno ${users.length}`}
@@ -99,9 +105,9 @@ function UserTable({ users, myId, onChanged }) {
         <tbody>
           {users.map((u) => (
             <tr key={u.id}>
-              <th scope="row">{u.name}</th>
-              <td>{u.email}</td>
-              <td>{roleLabel(u.role)}</td>
+              <th scope="row"><span className="cell-person"><Initials name={u.name} />{u.name}</span></th>
+              <td className="cell-muted">{u.email}</td>
+              <td><span className="badge badge--role">{roleLabel(u.role)}</span></td>
               <td>
                 <span className={`badge ${u.active ? 'badge--open' : 'badge--cancelled'}`}>
                   {u.active ? 'Aktivan' : 'Neaktivan'}
