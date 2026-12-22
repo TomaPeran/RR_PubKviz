@@ -133,6 +133,17 @@ public class ScoreService {
         return sheet(quizId, organizer);
     }
 
+    /**
+     * Bodovi koje tim automatski dobije za odgovor poslan s mobitela (kad organizator otkrije točan odgovor).
+     * Upisuje ili mijenja postojeći unos; organizator ga i dalje može ručno ispraviti u tablici bodova.
+     */
+    @Transactional
+    public void recordAutomatic(TeamRegistration registration, Question question, BigDecimal points) {
+        scores.findByRegistrationIdAndQuestionId(registration.getId(), question.getId())
+                .ifPresentOrElse(s -> s.setPoints(points),
+                        () -> scores.save(new Score(registration, question, points)));
+    }
+
     private static ScoreSheetResponse.TeamRow row(TeamRegistration registration, List<Score> teamScores) {
         Map<Long, BigDecimal> points = new LinkedHashMap<>();
         BigDecimal total = BigDecimal.ZERO;

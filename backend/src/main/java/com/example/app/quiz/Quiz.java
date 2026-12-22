@@ -48,6 +48,17 @@ public class Quiz {
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt = OffsetDateTime.now();
 
+    /** Kod za pridruživanje timova (QR kod), jedinstven; null dok ga organizator ne zatraži. */
+    @Column(name = "join_code")
+    private String joinCode;
+
+    /** Redni broj pitanja koje je trenutno na prezentaciji; null prije prvog pitanja. */
+    @Column(name = "current_position")
+    private Long currentPosition;
+
+    @Column(name = "answer_revealed", nullable = false)
+    private boolean answerRevealed;
+
     protected Quiz() {}
 
     public Quiz(User organizer, String name, String description, OffsetDateTime startsAt,
@@ -69,6 +80,21 @@ public class Quiz {
     public Long getMaxTeams() { return maxTeams; }
     public String getStatus() { return status; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
+    public String getJoinCode() { return joinCode; }
+    public Long getCurrentPosition() { return currentPosition; }
+    public boolean isAnswerRevealed() { return answerRevealed; }
+
+    /** Dodjeljuje kod za pridruživanje (QR kod). Pravila su u LiveService. */
+    public void assignJoinCode(String code) { this.joinCode = code; }
+
+    /** Prezentacija: koje je pitanje na ekranu i je li točan odgovor otkriven. Pravila su u LiveService. */
+    public void showQuestion(long position, boolean revealed) {
+        this.currentPosition = position;
+        this.answerRevealed = revealed;
+    }
+
+    /** Smiju li se timovi pridružiti QR kodom: otvoren kviz koji organizator još može pokrenuti. */
+    public boolean isJoinable() { return isStartable(); }
 
     /**
      * Smiju li se kviz i njegova pitanja još mijenjati: samo dok je otvoren za prijave i nije počeo.
