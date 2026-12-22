@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getQuiz, getQuizPlay, ApiError } from '../api.js'
+import { getQuiz, getQuizPlay, presentLive, getLiveStats, ApiError } from '../api.js'
 import { Link, navigate, useLocation } from '../router.jsx'
 import AnswerMask from '../components/AnswerMask.jsx'
 
@@ -29,6 +29,7 @@ export default function PresentationPage() {
   const quizId = new URLSearchParams(search).get('quiz')
   const [quiz, setQuiz] = useState(null)
   const [play, setPlay] = useState(null)
+  const [live, setLive] = useState(null)
   const [error, setError] = useState(null)
 
   useEffect(() => {
@@ -39,8 +40,9 @@ export default function PresentationPage() {
       setError('Kviz ne postoji')
       return
     }
-    Promise.all([getQuiz(quizId), getQuizPlay(quizId)])
-      .then(([q, p]) => { setQuiz(q); setPlay(p) })
+    // Stanje s mobitela (koje je pitanje na ekranu), da prezentacija u novoj kartici ne krene ispočetka.
+    Promise.all([getQuiz(quizId), getQuizPlay(quizId), getLiveStats(quizId).catch(() => null)])
+      .then(([q, p, l]) => { setQuiz(q); setPlay(p); setLive(l) })
       .catch((err) => setError(err instanceof ApiError && err.fieldErrors.form
         ? err.fieldErrors.form
         : 'Prezentacija trenutno nije dostupna.'))
@@ -59,20 +61,35 @@ export default function PresentationPage() {
   }
   if (!quiz || !play) return <p className="panel__note">Učitavam…</p>
 
-  return <Presentation quiz={quiz} questions={play.questions} />
+  return <Presentation quiz={quiz} questions={play.questions} live={live} />
 }
 
-function Presentation({ quiz, questions }) {
+function Presentation({ quiz, questions, live }) {
   const total = questions.length
   const [step, setStep] = useState(() => {
     const saved = loadStep(quiz.id)
-    return saved && saved.index < total ? saved : { index: 0, revealed: false }
+    if (saved && saved.index < total) return saved
+    const index = live?.position == null ? -1 : questions.findIndex((q) => q.position === live.position)
+    return index >= 0 ? { index, revealed: live.revealed } : { index: 0, revealed: false }
   })
   const [done, setDone] = useState(false)
   const question = questions[step.index]
   const last = step.index === total - 1
 
   useEffect(() => { saveStep(quiz.id, step) }, [quiz.id, step])
+
+  // Mobiteli timova prikazuju pitanje koje je na prezentaciji; otkrivanjem odgovora timovi dobiju bodove.
+  const position = question?.position
+  const [answered, setAnswered] = useState(null)
+  useEffect(() => {
+    if (done || position == null) return
+    presentLive(quiz.id, position, step.revealed).then(setAnswered).catch(() => {})
+  }, [quiz.id, position, step.revealed, done])
+  useEffect(() => {
+    if (done) return
+    const timer = setInterval(() => getLiveStats(quiz.id).then(setAnswered).catch(() => {}), 2000)
+    return () => clearInterval(timer)
+  }, [quiz.id, done])
 
   // Sljedeći korak: najprije otkrij odgovor, zatim prijeđi na sljedeće pitanje (s ponovno skrivenim odgovorom).
   function advance() {
@@ -105,6 +122,9 @@ function Presentation({ quiz, questions }) {
         <strong className="present__quiz">{quiz.name}</strong>
         {total > 0 && !done && (
           <span className="present__counter" aria-live="polite">Pitanje {step.index + 1}/{total}</span>
+        )}
+        {total > 0 && !done && answered && answered.position === position && answered.teams > 0 && (
+          <span className="present__answered">Odgovorilo: {answered.answered}/{answered.teams} timova</span>
         )}
         <span className="present__tools">
           <FullscreenButton />
