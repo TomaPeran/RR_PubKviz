@@ -155,3 +155,22 @@ export const createCategory = (name) =>
 export const renameCategory = (id, name) =>
   request(`/categories/${id}`, { method: 'PUT', body: JSON.stringify({ name }) })
 export const deleteCategory = (id) => request(`/categories/${id}`, { method: 'DELETE' })
+
+// Igranje s mobitela (QR kod)
+/** Organizator: kod za QR kviza (nastaje pri prvom pozivu). */
+export const getJoinCode = (quizId) => request(`/quizzes/${quizId}/join-code`, { method: 'POST' })
+/** Javno: o kojem je kvizu riječ i može li se pridružiti. */
+export const getJoinInfo = (code) => request(`/join/${encodeURIComponent(code)}`)
+/** Javno: pridruživanje tima; mobitel nakon toga ostaje prijavljen kao voditelj tima. */
+export const joinQuiz = (code, teamName) =>
+  request(`/join/${encodeURIComponent(code)}`, { method: 'POST', body: JSON.stringify({ teamName }) })
+/** Mobitel: trenutno pitanje i odgovor tima. */
+export const getLiveState = (quizId) => request(`/quizzes/${quizId}/live`)
+/** Mobitel: odgovor na trenutno pitanje ({ choice } ili { text }). */
+export const sendLiveAnswer = (quizId, questionId, answer) =>
+  request(`/quizzes/${quizId}/live/answer`, { method: 'POST', body: JSON.stringify({ questionId, ...answer }) })
+/** Prezentacija: koje je pitanje na ekranu i je li odgovor otkriven. */
+export const presentLive = (quizId, position, revealed) =>
+  request(`/quizzes/${quizId}/live/present`, { method: 'PUT', body: JSON.stringify({ position, revealed }) })
+/** Prezentacija: koliko je timova odgovorilo na trenutno pitanje. */
+export const getLiveStats = (quizId) => request(`/quizzes/${quizId}/live/stats`)

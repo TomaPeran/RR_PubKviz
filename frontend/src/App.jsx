@@ -5,6 +5,8 @@ import { findRoute, canAccess, menuFor, safeNext } from './routes.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import StatusPage from './pages/StatusPage.jsx'
+import JoinPage from './pages/JoinPage.jsx'
+import LivePage from './pages/LivePage.jsx'
 import Brand from './components/Brand.jsx'
 
 export default function App() {
@@ -45,6 +47,11 @@ function Routes() {
 
   // Dok backend ne odgovori tko je prijavljen, ne prikazujemo ništa (izbjegava "bljesak" krive stranice).
   if (loading || mustLogIn) return null
+
+  // Mobitel tima (QR kod): cijeli ekran, bez navigacije. Pridruživanje je javno, a /live sam javlja
+  // ako mobitel nije pridružen, pa ove putanje nisu u ROUTES (ne preusmjeravaju na prijavu).
+  if (pathname === '/join') return <JoinPage search={search} />
+  if (pathname === '/live') return <LivePage search={search} />
 
   // Registracija i prijava zauzimaju cijeli ekran (bez navigacije i bez uskog stupca).
   if (!user && pathname === '/register') return <RegisterPage />

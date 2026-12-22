@@ -63,4 +63,7 @@ public interface QuizRepository extends JpaRepository<Quiz, Long> {
     @Query(value = "select count(*) from team_registration where quiz_id = :id and status = 'active'",
             nativeQuery = true)
     long countActiveRegistrationsForQuiz(@Param("id") Long quizId);
+
+    /** Kviz po kodu za pridruživanje (iz QR koda). */
+    Optional<Quiz> findByJoinCode(String joinCode);
 }

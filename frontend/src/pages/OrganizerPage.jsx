@@ -156,6 +156,9 @@ function QuizCard({ quiz: q, onCancel, onStart, onFinish }) {
         {isQuizStartable(q) && (
           <button type="button" className="btn btn--small" onClick={() => onStart(q)}>Pokreni kviz</button>
         )}
+        {isQuizStartable(q) && (
+          <Link to={`/organizer/quizzes/qr?quiz=${q.id}`} className="btn btn--small">QR kod</Link>
+        )}
         {q.status === 'in_progress' && (
           <Link to={`/organizer/quizzes/present?quiz=${q.id}`} className="btn btn--small">Prezentacija</Link>
         )}

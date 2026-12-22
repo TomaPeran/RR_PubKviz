@@ -26,4 +26,10 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     /** Najveći redni broj pitanja u kvizu, ili 0 ako kviz još nema pitanja. */
     @Query("select coalesce(max(q.position), 0) from Question q where q.quiz.id = :quizId")
     long maxPosition(@Param("quizId") Long quizId);
+
+    /** Pitanje na zadanom rednom broju u kvizu, s odgovorima i kategorijom (trenutno pitanje na prezentaciji). */
+    @EntityGraph(attributePaths = {"options", "category"})
+    Optional<Question> findByQuizIdAndPosition(Long quizId, Long position);
+
+    long countByQuizId(Long quizId);
 }
