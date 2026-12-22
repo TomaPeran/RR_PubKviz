@@ -432,7 +432,6 @@ button:disabled { opacity: .6; cursor: default; }
 .category-questions__status:empty { display: none; }
 
 /* Prezentacijski način rada (projektor) */
-.started-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .present {
   position: fixed; inset: 0; z-index: 2000; overflow: auto;
   display: flex; flex-direction: column;

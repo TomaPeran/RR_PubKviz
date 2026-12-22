@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getQuiz, getQuizPlay, presentLive, getLiveStats, ApiError } from '../api.js'
 import { Link, navigate, useLocation } from '../router.jsx'
 import AnswerMask from '../components/AnswerMask.jsx'
+import FinishQuizDialog from '../components/FinishQuizDialog.jsx'
 
 const LETTERS = ['A', 'B', 'C', 'D']
 
@@ -98,10 +99,11 @@ function Presentation({ quiz, questions, live }) {
     else setDone(true)
   }
 
-  function exit() {
+  function leaveTo(path) {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
-    navigate('/organizer')
+    navigate(path)
   }
+  const exit = () => leaveTo('/organizer')
 
   // Tipkovnica (npr. daljinski za prezentacije): desna strelica, razmak ili PageDown = sljedeći korak.
   useEffect(() => {
@@ -137,17 +139,7 @@ function Presentation({ quiz, questions, live }) {
           <p className="present__text">Kviz nema pitanja.</p>
         </main>
       ) : done ? (
-        <main className="present__stage">
-          <p className="present__text">To su sva pitanja!</p>
-          <p className="present__hint">Unesi bodove timova i završi kviz na stranici „Moji kvizovi“.</p>
-          <div className="present__controls">
-            <Link to={`/organizer/quizzes/scores?quiz=${quiz.id}`} className="btn present__btn">Bodovi</Link>
-            <button type="button" className="btn btn--ghost present__btn"
-                    onClick={() => { setDone(false); setStep({ index: 0, revealed: false }) }}>
-              Ispočetka
-            </button>
-          </div>
-        </main>
+        <EndScreen quiz={quiz} onFinished={() => leaveTo(`/quizzes/standings?quiz=${quiz.id}&finished=1`)} />
       ) : (
         <main className="present__stage" key={question.id}>
           <p className="present__category">{question.categoryName}</p>
@@ -191,6 +183,22 @@ function Presentation({ quiz, questions, live }) {
         </main>
       )}
     </div>
+  )
+}
+
+/** Kraj prezentacije: pregled bodova ili završetak kviza (kviz prelazi u stanje „Završen”). */
+function EndScreen({ quiz, onFinished }) {
+  const [finishing, setFinishing] = useState(false)
+  return (
+    <main className="present__stage">
+      <p className="present__text">To su sva pitanja!</p>
+      <p className="present__hint">Provjeri bodove timova, a zatim završi kviz.</p>
+      <div className="present__controls">
+        <Link to={`/organizer/quizzes/scores?quiz=${quiz.id}`} className="btn btn--ghost present__btn">Bodovi</Link>
+        <button type="button" className="btn present__btn" onClick={() => setFinishing(true)}>Završi kviz</button>
+      </div>
+      {finishing && <FinishQuizDialog quiz={quiz} onFinished={onFinished} onClose={() => setFinishing(false)} />}
+    </main>
   )
 }
 

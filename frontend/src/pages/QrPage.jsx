@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
-import { getJoinCode, startQuiz, ApiError } from '../api.js'
+import { getJoinCode, ApiError } from '../api.js'
 import { Link, navigate, useLocation } from '../router.jsx'
+import StartQuizDialog from '../components/StartQuizDialog.jsx'
 
 /* global __LAN_ORIGINS__ */
 /** Adrese ovog računala u lokalnoj mreži (npr. http://192.168.1.20:5173); puni ih vite.config.js. */
@@ -54,7 +55,7 @@ export default function QrPage() {
   const [tunnel, setTunnel] = useState(null)
   const base = chooseBase(typed, tunnel)
   const [svg, setSvg] = useState('')
-  const [starting, setStarting] = useState(false)
+  const [confirmingStart, setConfirmingStart] = useState(false)
 
   useEffect(() => {
     if (!/^\d+$/.test(quizId ?? '')) { setError('Kviz ne postoji'); return }
@@ -89,18 +90,6 @@ export default function QrPage() {
     try { if (!isTunnel(value)) localStorage.setItem(BASE_KEY, value) } catch { /* privatni prozor */ }
   }
 
-  async function onStart() {
-    if (!window.confirm(`Pokrenuti kviz „${info.quizName}“? Nakon toga se novi timovi više ne mogu pridružiti.`)) return
-    setStarting(true)
-    try {
-      await startQuiz(quizId)
-      navigate(`/organizer/quizzes/present?quiz=${quizId}`)
-    } catch (err) {
-      setError(err instanceof ApiError && err.fieldErrors.form ? err.fieldErrors.form : 'Kviz se nije mogao pokrenuti.')
-      setStarting(false)
-    }
-  }
-
   if (error) {
     return (
       <section>
@@ -132,8 +121,8 @@ export default function QrPage() {
             Prijavljeno timova: <strong>{info.registeredTeams}</strong> / {info.maxTeams}
           </p>
           {info.joinable ? (
-            <button type="button" className="btn present__btn" onClick={onStart} disabled={starting}>
-              {starting ? 'Pokrećem…' : 'Pokreni kviz →'}
+            <button type="button" className="btn present__btn" onClick={() => setConfirmingStart(true)}>
+              Pokreni kviz →
             </button>
           ) : (
             <p className="present__hint">
@@ -157,6 +146,10 @@ export default function QrPage() {
         </datalist>
         {isLocal(base) && <p className="qr__warn">„localhost“ radi samo na ovom računalu. Odaberi adresu računala u mreži.</p>}
       </details>
+      {confirmingStart && (
+        <StartQuizDialog quiz={{ id: quizId, name: info.quizName }} onClose={() => setConfirmingStart(false)}
+                         onStarted={() => navigate(`/organizer/quizzes/present?quiz=${quizId}`)} />
+      )}
     </div>
   )
 }

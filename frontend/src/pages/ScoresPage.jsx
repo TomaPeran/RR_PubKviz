@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getScoreSheet, saveScore, ApiError } from '../api.js'
-import { Link, useLocation } from '../router.jsx'
+import { Link, navigate, useLocation } from '../router.jsx'
+import FinishQuizDialog from '../components/FinishQuizDialog.jsx'
 
 const formError = (err, fallback) =>
   (err instanceof ApiError && (err.fieldErrors.points || err.fieldErrors.form)) || fallback
@@ -15,6 +16,7 @@ export default function ScoresPage() {
   const [sheet, setSheet] = useState(null)
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState(null)
+  const [finishing, setFinishing] = useState(false)
 
   useEffect(() => {
     setSheet(null)
@@ -61,6 +63,13 @@ export default function ScoresPage() {
       <ScoreTable sheet={sheet} quizId={quizId} onSaved={onSaved} />
       {sheet.quizStatus === 'finished' && (
         <p><Link to={`/quizzes/standings?quiz=${sheet.quizId}`} className="btn">Konačni poredak</Link></p>
+      )}
+      {sheet.quizStatus === 'in_progress' && (
+        <p><button type="button" className="btn" onClick={() => setFinishing(true)}>Završi kviz</button></p>
+      )}
+      {finishing && (
+        <FinishQuizDialog quiz={{ id: sheet.quizId, name: sheet.quizName }} onClose={() => setFinishing(false)}
+                          onFinished={() => navigate(`/quizzes/standings?quiz=${sheet.quizId}&finished=1`)} />
       )}
 
       <Link to="/organizer" className="link">← Moji kvizovi</Link>

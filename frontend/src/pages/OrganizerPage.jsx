@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getMyQuizzes, cancelQuiz, ApiError } from '../api.js'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
-import StartQuizDialog from '../components/StartQuizDialog.jsx'
 import FinishQuizDialog from '../components/FinishQuizDialog.jsx'
 import { Link, navigate, useLocation } from '../router.jsx'
 import { quizStatusLabel, formatQuizDate, isQuizEditable, isQuizStartable } from '../quiz.js'
@@ -22,9 +21,6 @@ export default function OrganizerPage() {
   const [cancelling, setCancelling] = useState(false)
   const [cancelError, setCancelError] = useState(null)
   const [notice, setNotice] = useState(null)
-  const [startTarget, setStartTarget] = useState(null)
-  // Upravo pokrenut kviz: nudi se prezentacijski način rada.
-  const [justStarted, setJustStarted] = useState(null)
   const [finishTarget, setFinishTarget] = useState(null)
 
   useEffect(() => {
@@ -33,7 +29,6 @@ export default function OrganizerPage() {
 
   function openCancel(quiz) {
     setNotice(null)
-    setJustStarted(null)
     setCancelError(null)
     setCancelTarget(quiz)
   }
@@ -59,19 +54,6 @@ export default function OrganizerPage() {
     }
   }
 
-  function openStart(quiz) {
-    setNotice(null)
-    setJustStarted(null)
-    setStartTarget(quiz)
-  }
-
-  function onStarted(updated) {
-    setQuizzes((list) => list.map((q) => (q.id === updated.id ? updated : q)))
-    setNotice(null)
-    setJustStarted(updated)
-    setStartTarget(null)
-  }
-
   return (
     <section className="page-wide">
       <header className="page-hero page-hero--row">
@@ -86,14 +68,6 @@ export default function OrganizerPage() {
       </header>
 
       <Notice notice={notice} justCreated={justCreated} justUpdated={justUpdated} />
-      {justStarted && (
-        <div className="auth__success started-notice" role="status">
-          <span>Kviz „{justStarted.name}“ je pokrenut. Prijave novih timova su zatvorene.</span>
-          <Link to={`/organizer/quizzes/present?quiz=${justStarted.id}`} className="btn btn--small">
-            Pokreni prezentaciju
-          </Link>
-        </div>
-      )}
       {error && <p className="panel__error">Kvizovi nisu dostupni ({error}).</p>}
 
       {quizzes && quizzes.length === 0 && (
@@ -107,19 +81,16 @@ export default function OrganizerPage() {
 
       {quizzes && quizzes.length > 0 && (
         <>
-          <Overview quizzes={quizzes} onStart={openStart} />
+          <Overview quizzes={quizzes} />
           <h2 className="section-title">Svi kvizovi</h2>
           <ul className="quiz-list">
             {quizzes.map((q) => (
-              <QuizCard key={q.id} quiz={q} onCancel={openCancel} onStart={openStart} onFinish={setFinishTarget} />
+              <QuizCard key={q.id} quiz={q} onCancel={openCancel} onFinish={setFinishTarget} />
             ))}
           </ul>
         </>
       )}
 
-      {startTarget && (
-        <StartQuizDialog quiz={startTarget} onStarted={onStarted} onClose={() => setStartTarget(null)} />
-      )}
       {finishTarget && (
         <FinishQuizDialog quiz={finishTarget} onClose={() => setFinishTarget(null)}
                           onFinished={(q) => navigate(`/quizzes/standings?quiz=${q.id}&finished=1`)} />
@@ -155,7 +126,7 @@ function Notice({ notice, justCreated, justUpdated }) {
 }
 
 /** Najvažniji kviz (onaj u tijeku ili sljedeći otvoreni) s odbrojavanjem i brzim radnjama, uz kratku statistiku. */
-function Overview({ quizzes, onStart }) {
+function Overview({ quizzes }) {
   const now = useNow()
   const upcoming = quizzes
     .filter((q) => q.status === 'open' && isQuizStartable(q))
@@ -185,10 +156,7 @@ function Overview({ quizzes, onStart }) {
                 <Link to={`/organizer/quizzes/scores?quiz=${next.id}`} className="btn btn--glass">Bodovi</Link>
               </>
             ) : (
-              <>
-                <Link to={`/organizer/quizzes/qr?quiz=${next.id}`} className="btn btn--accent"><Icon name="qr" />Prikaži QR kod</Link>
-                <button type="button" className="btn btn--glass" onClick={() => onStart(next)}><Icon name="play" size={16} />Pokreni</button>
-              </>
+              <Link to={`/organizer/quizzes/qr?quiz=${next.id}`} className="btn btn--accent"><Icon name="play" size={16} />Pokreni</Link>
             )}
           </div>
         </article>
@@ -239,7 +207,7 @@ function Countdown({ target, now, maxTeams }) {
   )
 }
 
-function QuizCard({ quiz: q, onCancel, onStart, onFinish }) {
+function QuizCard({ quiz: q, onCancel, onFinish }) {
   const inactive = q.status === 'cancelled' || q.status === 'closed'
   return (
     <li className={`quiz-card${inactive ? ' quiz-card--cancelled' : ''}`}>
@@ -257,10 +225,7 @@ function QuizCard({ quiz: q, onCancel, onStart, onFinish }) {
         {q.description && <p className="quiz-card__desc">{q.description}</p>}
         <div className="quiz-card__actions">
           {isQuizStartable(q) && (
-            <button type="button" className="btn btn--small" onClick={() => onStart(q)}>Pokreni kviz</button>
-          )}
-          {isQuizStartable(q) && (
-            <Link to={`/organizer/quizzes/qr?quiz=${q.id}`} className="btn btn--small btn--dark">QR kod</Link>
+            <Link to={`/organizer/quizzes/qr?quiz=${q.id}`} className="btn btn--small">Pokreni kviz</Link>
           )}
           {q.status === 'in_progress' && (
             <Link to={`/organizer/quizzes/present?quiz=${q.id}`} className="btn btn--small">Prezentacija</Link>
@@ -275,7 +240,6 @@ function QuizCard({ quiz: q, onCancel, onStart, onFinish }) {
             <Link to={`/organizer/quizzes/edit?quiz=${q.id}`} className="btn btn--small btn--ghost">Uredi</Link>
           )}
           <Link to={`/organizer/quizzes/questions?quiz=${q.id}`} className="btn btn--small btn--ghost">Pitanja</Link>
-          <Link to={`/quizzes/play?quiz=${q.id}`} className="btn btn--small btn--ghost">Prikaz pitanja</Link>
           <Link to={`/organizer/quizzes/teams?quiz=${q.id}`} className="btn btn--small btn--ghost">Timovi</Link>
           {!inactive && (
             <Link to={`/organizer/quizzes/scores?quiz=${q.id}`} className="btn btn--small btn--ghost">Bodovi</Link>
